@@ -9,6 +9,7 @@ dá para rodar de novo sem medo.
 | **Tema** | instala e aplica o [Minimalist](https://github.com/athoulmuwafiq/omarchy-minimalist-theme) (Space Gray / Graphite, estilo macOS) |
 | **Claude Desktop** | app oficial da Anthropic (pacote `claude-desktop`, pelo instalador do Omarchy) |
 | **Apps** | qBittorrent, Firefox, DBeaver, Wireshark e Telegram (repositório oficial); VS Code, HopToDesk e Teams (cliente `teams-for-linux`) do AUR |
+| **Borda discreta** | a borda da janela em foco fica em branco a 35% em vez de branco puro |
 | **Sem tiling** | todas as janelas abrem flutuando, em cascata, com barra de título e botões de **minimizar, maximizar e fechar** |
 
 ## Como usar
@@ -29,6 +30,7 @@ Sem opções, ele pergunta o que fazer em cada parte. Para escolher direto:
 | `--sem-tema` | não reinstala o tema |
 | `--claude` / `--sem-claude` | instala / pula o Claude Desktop |
 | `--apps` / `--sem-apps` | instala / pula os apps |
+| `--borda-original` | volta a borda da janela em foco à cor do tema |
 
 Exemplo, só os apps:
 
@@ -57,6 +59,12 @@ Religar o tiling em tudo: `omarchy-hyprland-workspace-layout-default dwindle`
 (e `floating` para desligar de novo).
 
 Chrome e outros navegadores Chromium não ganham a barra: eles desenham os próprios botões.
+
+## Borda da janela em foco
+
+Fica em `~/.config/hypr/looknfeel.lua`, entre as linhas `-- >>> b1n_omarchy` e `-- <<< b1n_omarchy`,
+e vale para qualquer tema. Para mudar a intensidade, troque os dois últimos dígitos de
+`rgba(ffffff59)` nas duas linhas (`33` sutil, `80` forte) e rode `hyprctl reload`.
 
 ## Observações
 

@@ -12,6 +12,8 @@
 #   --sem-claude  não instala o Claude Desktop
 #   --apps        instala os apps abaixo sem perguntar
 #   --sem-apps    não instala os apps
+#   --borda-original  volta a borda da janela em foco à cor do tema
+#                     (por padrão ela fica discreta: branco a 35%)
 #
 # Apps: qBittorrent, Firefox, DBeaver, Wireshark e Telegram (repositório oficial);
 #       VS Code, HopToDesk e Teams (teams-for-linux, cliente não oficial) do AUR.
@@ -46,19 +48,20 @@ ask() {
     printf '%s' "${reply:-$default}"
 }
 
-LAYOUT="" THEME=1 CLAUDE="" APPS=""
+LAYOUT="" THEME=1 CLAUDE="" APPS="" BORDER=1
 for arg in "$@"; do
     case $arg in
         --flutuante|--floating) LAYOUT=floating ;;
         --tiling)               LAYOUT=dwindle ;;
         --manter)               LAYOUT=keep ;;
         --sem-tema)             THEME=0 ;;
+        --borda-original)       BORDER=0 ;;
         --claude)               CLAUDE=1 ;;
         --sem-claude)           CLAUDE=0 ;;
         --apps)                 APPS=1 ;;
         --sem-apps)             APPS=0 ;;
         -h|--help)
-            echo "uso: pos-instalacao.sh [--flutuante | --tiling | --manter] [--sem-tema] [--claude | --sem-claude] [--apps | --sem-apps]"
+            echo "uso: pos-instalacao.sh [--flutuante | --tiling | --manter] [--sem-tema] [--claude | --sem-claude] [--apps | --sem-apps] [--borda-original]"
             exit 0 ;;
         *) die "opção desconhecida: $arg (use --help)" ;;
     esac
@@ -91,6 +94,38 @@ if (( THEME )); then
         die "falha ao instalar o tema (veja a mensagem acima; conexão com o GitHub?)"
     fi
 fi
+
+# --------------------------------------------------------------------- borda
+# O Minimalist usa branco puro na borda da janela em foco. O bloco abaixo, em
+# ~/.config/hypr/looknfeel.lua (carregado depois do tema e preservado pelas
+# atualizações), deixa a borda em branco a 35%. Fica entre marcas para poder ser
+# trocado ou removido sem tocar no resto do arquivo.
+BORDER_COLOR="rgba(ffffff59)"
+LOOKNFEEL="$HOME/.config/hypr/looknfeel.lua"
+MARK_BEGIN="-- >>> b1n_omarchy: borda da janela em foco"
+MARK_END="-- <<< b1n_omarchy: borda da janela em foco"
+
+step "Borda da janela em foco"
+if [[ -f $LOOKNFEEL ]]; then
+    # tira o bloco antigo (se houver) antes de gravar o novo
+    sed -i "/^$MARK_BEGIN\$/,/^$MARK_END\$/d" "$LOOKNFEEL"
+fi
+if (( BORDER )); then
+    mkdir -p "$(dirname "$LOOKNFEEL")"
+    cat >> "$LOOKNFEEL" <<BORDA
+$MARK_BEGIN
+-- Mais discreta que o branco puro: troque os dois últimos dígitos (33 sutil, 80 forte)
+hl.config({
+  general = { col = { active_border = "$BORDER_COLOR" } },
+  group = { col = { border_active = "$BORDER_COLOR" } },
+})
+$MARK_END
+BORDA
+    ok "borda discreta ($BORDER_COLOR) em $LOOKNFEEL"
+else
+    ok "borda na cor original do tema"
+fi
+if (( IN_SESSION )); then hyprctl reload >/dev/null 2>&1 || true; fi
 
 # ------------------------------------------------------------ Claude Desktop
 # App oficial da Anthropic para Linux (beta). No Arch ele vem do pacote
