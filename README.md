@@ -1,0 +1,70 @@
+# b1n_omarchy
+
+Pós-instalação para o [Omarchy](https://omarchy.org) 4.x: deixa a instalação pronta para o
+dia a dia com um comando só. Tudo é opcional e o script só instala o que ainda falta, então
+dá para rodar de novo sem medo.
+
+| Parte | O que faz |
+|---|---|
+| **Tema** | instala e aplica o [Minimalist](https://github.com/athoulmuwafiq/omarchy-minimalist-theme) (Space Gray / Graphite, estilo macOS) |
+| **Claude Desktop** | app oficial da Anthropic (pacote `claude-desktop`, pelo instalador do Omarchy) |
+| **Apps** | qBittorrent, Firefox, DBeaver, Wireshark e Telegram (repositório oficial); VS Code, HopToDesk e Teams (cliente `teams-for-linux`) do AUR |
+| **Sem tiling** | todas as janelas abrem flutuando, em cascata, com barra de título e botões de **minimizar, maximizar e fechar** |
+
+## Como usar
+
+No terminal do Omarchy (`Super + Enter`), como seu usuário (sem `sudo`; a senha é pedida quando precisa):
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/brenowiler/b1n_omarchy/main/pos-instalacao.sh)
+```
+
+Sem opções, ele pergunta o que fazer em cada parte. Para escolher direto:
+
+| Opção | Efeito |
+|---|---|
+| `--flutuante` | desliga o tiling em todas as áreas de trabalho |
+| `--tiling` | volta ao tiling padrão do Omarchy |
+| `--manter` | não mexe no layout |
+| `--sem-tema` | não reinstala o tema |
+| `--claude` / `--sem-claude` | instala / pula o Claude Desktop |
+| `--apps` / `--sem-apps` | instala / pula os apps |
+
+Exemplo, só os apps:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/brenowiler/b1n_omarchy/main/pos-instalacao.sh) --apps --sem-tema --sem-claude --manter
+```
+
+## Janelas sem tiling
+
+O modo flutuante é o do próprio Omarchy, então continua funcionando após `omarchy-update`.
+
+| Na janela | |
+|---|---|
+| `−` | minimiza para a dock (clique na dock traz de volta) |
+| `□` | maximiza (duplo clique na barra também) |
+| `◫` | encaixa a janela no tiling |
+| `×` | fecha |
+
+| Atalho | |
+|---|---|
+| `Super + L` | troca o layout só da área atual (tiling → flutuante → rolagem) |
+| `Super + T` | solta/encaixa só a janela atual |
+| `Super + Ctrl + Shift + Espaço` | troca de tema |
+
+Religar o tiling em tudo: `omarchy-hyprland-workspace-layout-default dwindle`
+(e `floating` para desligar de novo).
+
+Chrome e outros navegadores Chromium não ganham a barra: eles desenham os próprios botões.
+
+## Observações
+
+- **Teams**: a Microsoft não tem app oficial para Linux; o `teams-for-linux` é o cliente da comunidade.
+- **Wireshark**: o script põe seu usuário no grupo `wireshark` (captura sem sudo após sair e entrar de novo).
+- **Claude Desktop**: se já estiver instalado (por exemplo pelo menu do Omarchy), o script só avisa.
+- Os apps do AUR são compilados na hora: a instalação pode levar alguns minutos.
+
+## Licença
+
+MIT
