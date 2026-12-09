@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pós-instalação do Omarchy: tema Minimalist, Claude Desktop, apps e tiling opcional.
+# Pós-instalação do Omarchy: tema Europa, Claude Desktop, apps e tiling opcional.
 #
 #   bash <(curl -fsSL https://raw.githubusercontent.com/brenowiler/b1n_omarchy/main/pos-instalacao.sh)
 #
@@ -13,7 +13,7 @@
 #   --apps        instala os apps abaixo sem perguntar
 #   --sem-apps    não instala os apps
 #   --borda-original  volta a borda da janela em foco à cor do tema
-#                     (por padrão ela fica discreta: branco a 35%)
+#                     (por padrão ela fica discreta: branco-gelo a 35%)
 #
 # Apps: qBittorrent, Firefox, DBeaver, Wireshark e Telegram (repositório oficial);
 #       VS Code, HopToDesk e Teams (teams-for-linux, cliente não oficial) do AUR.
@@ -27,8 +27,8 @@
 # (tiling → flutuante → rolagem).
 set -euo pipefail
 
-THEME_URL="https://github.com/athoulmuwafiq/omarchy-minimalist-theme.git"
-THEME_NAME="minimalist"
+THEME_URL="https://github.com/donnes/omarchy-europa-theme.git"
+THEME_NAME="europa"
 
 c_ok=$'\e[32m' c_warn=$'\e[33m' c_err=$'\e[31m' c_dim=$'\e[2m' c_off=$'\e[0m'
 step() { printf '\n\e[1m==> %s\e[0m\n' "$*"; }
@@ -85,7 +85,7 @@ IN_SESSION=0
 
 # ---------------------------------------------------------------------- tema
 if (( THEME )); then
-    step "Tema Minimalist (macOS Space Gray / Graphite)"
+    step "Tema Europa (grafite, destaque branco-gelo)"
     printf '  %s%s%s\n' "$c_dim" "$THEME_URL" "$c_off"
     # omarchy-theme-install reclona (atualiza) e aplica com omarchy-theme-set
     if omarchy-theme-install "$THEME_URL"; then
@@ -96,11 +96,13 @@ if (( THEME )); then
 fi
 
 # --------------------------------------------------------------------- borda
-# O Minimalist usa branco puro na borda da janela em foco. O bloco abaixo, em
-# ~/.config/hypr/looknfeel.lua (carregado depois do tema e preservado pelas
-# atualizações), deixa a borda em branco a 35%. Fica entre marcas para poder ser
+# Instalado pelo omarchy-theme-install, o tema não traz o hyprland.lua dele
+# (o Omarchy não carrega Lua de tema instalado): a borda da janela em foco sai
+# na cor de destaque cheia. O bloco abaixo, em ~/.config/hypr/looknfeel.lua
+# (carregado depois do tema e preservado pelas atualizações), deixa a borda no
+# branco-gelo do Europa a 35%. Fica entre marcas para poder ser
 # trocado ou removido sem tocar no resto do arquivo.
-BORDER_COLOR="rgba(ffffff59)"
+BORDER_COLOR="rgba(e1ebf759)"
 LOOKNFEEL="$HOME/.config/hypr/looknfeel.lua"
 MARK_BEGIN="-- >>> b1n_omarchy: borda da janela em foco"
 MARK_END="-- <<< b1n_omarchy: borda da janela em foco"
@@ -114,7 +116,7 @@ if (( BORDER )); then
     mkdir -p "$(dirname "$LOOKNFEEL")"
     cat >> "$LOOKNFEEL" <<BORDA
 $MARK_BEGIN
--- Mais discreta que o branco puro: troque os dois últimos dígitos (33 sutil, 80 forte)
+-- Mais discreta que a cor cheia: troque os dois últimos dígitos (33 sutil, 80 forte)
 hl.config({
   general = { col = { active_border = "$BORDER_COLOR" } },
   group = { col = { border_active = "$BORDER_COLOR" } },

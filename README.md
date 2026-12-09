@@ -6,10 +6,10 @@ dá para rodar de novo sem medo.
 
 | Parte | O que faz |
 |---|---|
-| **Tema** | instala e aplica o [Minimalist](https://github.com/athoulmuwafiq/omarchy-minimalist-theme) (Space Gray / Graphite, estilo macOS) |
+| **Tema** | instala e aplica o [Europa](https://github.com/donnes/omarchy-europa-theme) (grafite com destaque branco-gelo, painéis translúcidos) |
 | **Claude Desktop** | app oficial da Anthropic (pacote `claude-desktop`, pelo instalador do Omarchy) |
 | **Apps** | qBittorrent, Firefox, DBeaver, Wireshark e Telegram (repositório oficial); VS Code, HopToDesk e Teams (cliente `teams-for-linux`) do AUR |
-| **Borda discreta** | a borda da janela em foco fica em branco a 35% em vez de branco puro |
+| **Borda discreta** | a borda da janela em foco fica no branco-gelo do tema a 35%, em vez da cor cheia |
 | **Sem tiling** | todas as janelas abrem flutuando, em cascata, com barra de título e botões de **minimizar, maximizar e fechar** |
 
 ## Como usar
@@ -60,11 +60,19 @@ Religar o tiling em tudo: `omarchy-hyprland-workspace-layout-default dwindle`
 
 Chrome e outros navegadores Chromium não ganham a barra: eles desenham os próprios botões.
 
+## Sobre o tema
+
+O script instala o Europa pelo `omarchy-theme-install`, o jeito padrão do Omarchy: vêm as cores,
+a barra, os menus translúcidos e os papéis de parede. O `hyprland.lua` do tema (cantos
+arredondados de 14 px, sombras e espaçamentos maiores) não é carregado, porque o Omarchy não
+executa Lua de temas instalados; as janelas ficam com cantos retos. Para o visual completo,
+veja o [README do Europa](https://github.com/donnes/omarchy-europa-theme#install).
+
 ## Borda da janela em foco
 
 Fica em `~/.config/hypr/looknfeel.lua`, entre as linhas `-- >>> b1n_omarchy` e `-- <<< b1n_omarchy`,
 e vale para qualquer tema. Para mudar a intensidade, troque os dois últimos dígitos de
-`rgba(ffffff59)` nas duas linhas (`33` sutil, `80` forte) e rode `hyprctl reload`.
+`rgba(e1ebf759)` nas duas linhas (`33` sutil, `80` forte) e rode `hyprctl reload`.
 
 ## Observações
 
