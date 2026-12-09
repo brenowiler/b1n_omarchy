@@ -15,6 +15,9 @@
 #   --borda-original  volta a borda da janela em foco à cor do tema
 #                     (por padrão ela fica discreta: branco-gelo a 35%)
 #
+# Sempre grava o atalho Super+Shift+V, que digita o que está copiado
+# (para apps que não aceitam colar, como o HopToDesk).
+#
 # Apps: qBittorrent, Firefox, DBeaver, Wireshark e Telegram (repositório oficial);
 #       VS Code e Teams (teams-for-linux, cliente não oficial) do AUR;
 #       HopToDesk pelo Flatpak (Flathub), com acesso liberado a todos os arquivos.
@@ -127,6 +130,32 @@ BORDA
     ok "borda discreta ($BORDER_COLOR) em $LOOKNFEEL"
 else
     ok "borda na cor original do tema"
+fi
+
+# ------------------------------------------------------------ colar digitando
+# Alguns apps X11 (como o HopToDesk) não recebem o que foi copiado em apps
+# Wayland. Super+Shift+V digita o conteúdo copiado com o wtype, então funciona
+# em qualquer campo, inclusive o de ID e senha. O sleep espera você soltar as
+# teclas, senão o Super/Shift seguros se misturam ao texto digitado.
+BINDINGS="$HOME/.config/hypr/bindings.lua"
+PASTE_BEGIN="-- >>> b1n_omarchy: colar digitando"
+PASTE_END="-- <<< b1n_omarchy: colar digitando"
+
+step "Colar digitando (Super + Shift + V)"
+if [[ -f $BINDINGS ]]; then
+    sed -i "/^$PASTE_BEGIN\$/,/^$PASTE_END\$/d" "$BINDINGS"
+fi
+mkdir -p "$(dirname "$BINDINGS")"
+cat >> "$BINDINGS" <<COLAR
+$PASTE_BEGIN
+-- Digita o que está copiado, para apps que não aceitam colar (ex.: HopToDesk)
+o.bind("SUPER + SHIFT + V", "Colar digitando", "sleep 0.4; wl-paste --no-newline | wtype -")
+$PASTE_END
+COLAR
+if have wtype && have wl-paste; then
+    ok "atalho em $BINDINGS"
+else
+    warn "atalho gravado, mas falta wtype/wl-clipboard (omarchy-pkg-add wtype wl-clipboard)"
 fi
 if (( IN_SESSION )); then hyprctl reload >/dev/null 2>&1 || true; fi
 

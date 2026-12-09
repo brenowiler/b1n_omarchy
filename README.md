@@ -85,6 +85,9 @@ e vale para qualquer tema. Para mudar a intensidade, troque os dois últimos dí
   arquivos funcionar. Se a versão do AUR (`hoptodesk-bin`) estiver instalada, ela é removida e a
   configuração dela (ID e senha) é copiada para o Flatpak. Ver/mudar permissões:
   `flatpak override --user --show com.hoptodesk.HopToDesk` (ou o app Flatseal).
+- Colar no HopToDesk: o campo de ID/senha não recebe o que foi copiado em apps Wayland. Use
+  **Super + Shift + V**, que o script cria: ele *digita* o que está copiado (com `wtype`) e funciona
+  em qualquer campo que não aceita colar. Solte as teclas logo após apertar.
 - Se o HopToDesk não aparecer no menu logo após instalar, saia e entre de novo na sessão.
 
 ## Licença
