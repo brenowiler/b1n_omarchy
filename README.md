@@ -8,7 +8,7 @@ dá para rodar de novo sem medo.
 |---|---|
 | **Tema** | instala e aplica o [Europa](https://github.com/donnes/omarchy-europa-theme) (grafite com destaque branco-gelo, painéis translúcidos) |
 | **Claude Desktop** | app oficial da Anthropic (pacote `claude-desktop`, pelo instalador do Omarchy) |
-| **Apps** | qBittorrent, Firefox, DBeaver, Wireshark e Telegram (repositório oficial); VS Code, HopToDesk e Teams (cliente `teams-for-linux`) do AUR |
+| **Apps** | qBittorrent, Firefox, DBeaver, Wireshark e Telegram (repositório oficial); VS Code e Teams (cliente `teams-for-linux`) do AUR; HopToDesk pelo Flatpak (Flathub) |
 | **Borda discreta** | a borda da janela em foco fica no branco-gelo do tema a 35%, em vez da cor cheia |
 | **Sem tiling** | todas as janelas abrem flutuando, em cascata, com barra de título e botões de **minimizar, maximizar e fechar** |
 
@@ -80,6 +80,12 @@ e vale para qualquer tema. Para mudar a intensidade, troque os dois últimos dí
 - **Wireshark**: o script põe seu usuário no grupo `wireshark` (captura sem sudo após sair e entrar de novo).
 - **Claude Desktop**: se já estiver instalado (por exemplo pelo menu do Omarchy), o script só avisa.
 - Os apps do AUR são compilados na hora: a instalação pode levar alguns minutos.
+- O HopToDesk vem do Flathub (`com.hoptodesk.HopToDesk`), instalado só para o seu usuário. O script
+  libera o disco todo, `/run/media` e `/mnt` (pendrives), dispositivos e Wayland, para a cópia de
+  arquivos funcionar. Se a versão do AUR (`hoptodesk-bin`) estiver instalada, ela é removida e a
+  configuração dela (ID e senha) é copiada para o Flatpak. Ver/mudar permissões:
+  `flatpak override --user --show com.hoptodesk.HopToDesk` (ou o app Flatseal).
+- Se o HopToDesk não aparecer no menu logo após instalar, saia e entre de novo na sessão.
 
 ## Licença
 

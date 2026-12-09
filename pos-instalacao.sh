@@ -16,7 +16,8 @@
 #                     (por padrão ela fica discreta: branco-gelo a 35%)
 #
 # Apps: qBittorrent, Firefox, DBeaver, Wireshark e Telegram (repositório oficial);
-#       VS Code, HopToDesk e Teams (teams-for-linux, cliente não oficial) do AUR.
+#       VS Code e Teams (teams-for-linux, cliente não oficial) do AUR;
+#       HopToDesk pelo Flatpak (Flathub), com acesso liberado a todos os arquivos.
 #
 # Usa só os comandos do próprio Omarchy (4.x), então sobrevive às atualizações:
 #   omarchy-theme-install                   clona o tema em ~/.config/omarchy/themes e aplica
@@ -172,7 +173,9 @@ fi
 # repositório oficial: pacote → nome que aparece
 REPO_APPS=(qbittorrent firefox dbeaver wireshark-qt telegram-desktop)
 # AUR: "pacote|nome"
-AUR_APPS=("visual-studio-code-bin|Visual Studio Code" "hoptodesk-bin|HopToDesk" "teams-for-linux-bin|Teams (teams-for-linux)")
+AUR_APPS=("visual-studio-code-bin|Visual Studio Code" "teams-for-linux-bin|Teams (teams-for-linux)")
+# Flatpak (Flathub)
+HOP_ID="com.hoptodesk.HopToDesk"
 
 installed() { pacman -Q "$1" >/dev/null 2>&1; }
 
@@ -217,6 +220,42 @@ if (( APPS )); then
         fi
         installed "$pkg" || failed+=("$name")
     done
+
+    # HopToDesk pelo Flatpak do Flathub, com acesso amplo a arquivos para a cópia funcionar
+    echo "  Flatpak: HopToDesk…"
+    if ! have flatpak; then
+        if have omarchy-pkg-add; then omarchy-pkg-add flatpak || true
+        else sudo pacman -S --needed --noconfirm flatpak || true; fi
+    fi
+    if have flatpak; then
+        flatpak remote-add --user --if-not-exists flathub \
+            https://dl.flathub.org/repo/flathub.flatpakrepo || true
+        if ! flatpak info "$HOP_ID" >/dev/null 2>&1; then
+            flatpak install --user -y --noninteractive flathub "$HOP_ID" || true
+        fi
+    fi
+    if have flatpak && flatpak info "$HOP_ID" >/dev/null 2>&1; then
+        # o pacote do Flathub só enxerga a home; libera o disco todo, pendrives
+        # (/run/media, /mnt), dispositivos (entrada remota) e Wayland
+        flatpak override --user "$HOP_ID" \
+            --filesystem=host --filesystem=/run/media --filesystem=/mnt \
+            --device=all --socket=wayland --socket=x11 --share=network \
+            --talk-name=org.kde.StatusNotifierWatcher \
+            --talk-name=org.freedesktop.Notifications || true
+        # a versão antiga do AUR sai; o ID e a senha dela passam para o Flatpak
+        if installed hoptodesk-bin; then
+            hop_new="$HOME/.var/app/$HOP_ID/config/hoptodesk"
+            if [[ -d $HOME/.config/hoptodesk && ! -e $hop_new ]]; then
+                mkdir -p "$hop_new" && cp -a "$HOME/.config/hoptodesk/." "$hop_new/"
+            fi
+            pkill -x hoptodesk 2>/dev/null || true
+            if sudo pacman -Rns --noconfirm hoptodesk-bin; then
+                ok "HopToDesk do AUR removido (configuração copiada para o Flatpak)"
+            fi
+        fi
+    else
+        failed+=("HopToDesk (Flatpak)")
+    fi
 
     # Wireshark: capturar tráfego sem sudo exige o grupo wireshark
     if installed wireshark-qt && ! id -nG 2>/dev/null | grep -qw wireshark; then
