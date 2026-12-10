@@ -10,6 +10,8 @@ dá para rodar de novo sem medo.
 | **Claude Desktop** | app oficial da Anthropic (pacote `claude-desktop`, pelo instalador do Omarchy) |
 | **Apps** | qBittorrent, Firefox, DBeaver, Wireshark e Telegram (repositório oficial); VS Code e Teams (cliente `teams-for-linux`) do AUR; HopToDesk pelo Flatpak (Flathub) |
 | **Borda discreta** | a borda da janela em foco fica no branco-gelo do tema a 35%, em vez da cor cheia |
+| **Colar digitando** | `Super + Shift + V` digita o que está copiado, para apps que não aceitam colar (HopToDesk) |
+| **Sem suspensão** | o computador nunca suspende nem hiberna (nem ao fechar a tampa); o bloqueio por inatividade continua; perfil de energia *desempenho* na tomada |
 | **Sem tiling** | todas as janelas abrem flutuando, em cascata, com barra de título e botões de **minimizar, maximizar e fechar** |
 
 ## Como usar
@@ -31,12 +33,34 @@ Sem opções, ele pergunta o que fazer em cada parte. Para escolher direto:
 | `--claude` / `--sem-claude` | instala / pula o Claude Desktop |
 | `--apps` / `--sem-apps` | instala / pula os apps |
 | `--borda-original` | volta a borda da janela em foco à cor do tema |
+| `--com-suspensao` | devolve a suspensão/hibernação padrão do Omarchy |
 
 Exemplo, só os apps:
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/brenowiler/b1n_omarchy/main/pos-instalacao.sh) --apps --sem-tema --sem-claude --manter
 ```
+
+## Energia: sem suspensão
+
+O script grava dois arquivos (pede a senha do sudo):
+
+- `/etc/systemd/sleep.conf.d/omarchy-sleep-disabled.conf`: o mesmo que o próprio Omarchy usa em
+  máquinas sem suspensão. O sistema recusa suspender/hibernar e o Omarchy tira essas opções do
+  menu `Super + Esc`.
+- `/etc/systemd/logind.conf.d/b1n-sem-suspensao.conf`: fechar a tampa e as teclas de suspender
+  não fazem nada. O Omarchy continua bloqueando a tela quando a tampa fecha.
+
+O bloqueio por inatividade não muda: protetor de tela aos 2,5 min e bloqueio aos 5 min por
+padrão, ajustáveis no bloco `"idle"` de `~/.config/omarchy/shell.json` (em segundos).
+`Super + Ctrl + I` pausa o bloqueio quando precisar.
+
+Na tomada, o perfil de energia fica em **desempenho**; na bateria, fica o que você escolher
+(`omarchy powerprofiles set battery performance` para desempenho também).
+
+Para voltar ao padrão: rode o script com `--com-suspensao`.
+
+> Com a tampa fechada, o notebook segue ligado: não o guarde na mochila sem desligar.
 
 ## Janelas sem tiling
 

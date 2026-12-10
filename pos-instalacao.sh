@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pós-instalação do Omarchy: tema Europa, Claude Desktop, apps e tiling opcional.
+# Pós-instalação do Omarchy: tema Europa, Claude Desktop, apps, sem suspensão e tiling opcional.
 #
 #   bash <(curl -fsSL https://raw.githubusercontent.com/brenowiler/b1n_omarchy/main/pos-instalacao.sh)
 #
@@ -14,6 +14,9 @@
 #   --sem-apps    não instala os apps
 #   --borda-original  volta a borda da janela em foco à cor do tema
 #                     (por padrão ela fica discreta: branco-gelo a 35%)
+#   --com-suspensao   devolve a suspensão/hibernação padrão do Omarchy
+#                     (por padrão o script as desliga; o bloqueio por
+#                     inatividade continua de qualquer jeito)
 #
 # Sempre grava o atalho Super+Shift+V, que digita o que está copiado
 # (para apps que não aceitam colar, como o HopToDesk).
@@ -52,7 +55,7 @@ ask() {
     printf '%s' "${reply:-$default}"
 }
 
-LAYOUT="" THEME=1 CLAUDE="" APPS="" BORDER=1
+LAYOUT="" THEME=1 CLAUDE="" APPS="" BORDER=1 SLEEP=0
 for arg in "$@"; do
     case $arg in
         --flutuante|--floating) LAYOUT=floating ;;
@@ -60,12 +63,13 @@ for arg in "$@"; do
         --manter)               LAYOUT=keep ;;
         --sem-tema)             THEME=0 ;;
         --borda-original)       BORDER=0 ;;
+        --com-suspensao)        SLEEP=1 ;;
         --claude)               CLAUDE=1 ;;
         --sem-claude)           CLAUDE=0 ;;
         --apps)                 APPS=1 ;;
         --sem-apps)             APPS=0 ;;
         -h|--help)
-            echo "uso: pos-instalacao.sh [--flutuante | --tiling | --manter] [--sem-tema] [--claude | --sem-claude] [--apps | --sem-apps] [--borda-original]"
+            echo "uso: pos-instalacao.sh [--flutuante | --tiling | --manter] [--sem-tema] [--claude | --sem-claude] [--apps | --sem-apps] [--borda-original] [--com-suspensao]"
             exit 0 ;;
         *) die "opção desconhecida: $arg (use --help)" ;;
     esac
@@ -302,6 +306,69 @@ else
     ok "pulado"
 fi
 
+# ------------------------------------------------------------------- energia
+# Sem suspensão nem hibernação: o computador nunca dorme sozinho. O bloqueio
+# por inatividade do Omarchy (~/.config/omarchy/shell.json) continua valendo.
+#  - /etc/systemd/sleep.conf.d/omarchy-sleep-disabled.conf: o mesmo arquivo que
+#    o Omarchy usa nas máquinas sem suspensão; o sistema recusa suspender e o
+#    Omarchy tira Suspender/Hibernar do menu (Super + Esc).
+#  - /etc/systemd/logind.conf.d/b1n-sem-suspensao.conf: fechar a tampa e as
+#    teclas de suspender não fazem nada (o Omarchy já bloqueia ao fechar a tampa).
+#  - perfil de energia "desempenho" na tomada (na bateria fica o que estiver).
+SLEEP_CONF="/etc/systemd/sleep.conf.d/omarchy-sleep-disabled.conf"
+LOGIND_CONF="/etc/systemd/logind.conf.d/b1n-sem-suspensao.conf"
+
+step "Energia: sem suspensão (o bloqueio por inatividade continua)"
+if (( SLEEP )); then
+    if [[ -f $SLEEP_CONF ]] || [[ -f $LOGIND_CONF ]]; then
+        sudo rm -f "$SLEEP_CONF" "$LOGIND_CONF" || true
+        sudo systemctl kill -s HUP systemd-logind 2>/dev/null || true
+        ok "suspensão de volta ao padrão do Omarchy"
+    else
+        ok "suspensão no padrão do Omarchy (nada a fazer)"
+    fi
+else
+    echo "  grava a configuração em /etc/systemd (pede a senha do sudo)…"
+    if sudo install -d "$(dirname "$SLEEP_CONF")" "$(dirname "$LOGIND_CONF")" &&
+        sudo tee "$SLEEP_CONF" >/dev/null <<'SONO' &&
+# b1n_omarchy: o computador não suspende nem hiberna
+[Sleep]
+AllowSuspend=no
+AllowHibernation=no
+AllowSuspendThenHibernate=no
+AllowHybridSleep=no
+SONO
+        sudo tee "$LOGIND_CONF" >/dev/null <<'LOGIND'
+# b1n_omarchy: tampa e teclas de suspender não suspendem
+[Login]
+HandleLidSwitch=ignore
+HandleLidSwitchExternalPower=ignore
+HandleLidSwitchDocked=ignore
+HandleSuspendKey=ignore
+HandleHibernateKey=ignore
+IdleAction=ignore
+LOGIND
+    then
+        # HUP faz o logind reler a configuração sem derrubar a sessão
+        sudo systemctl kill -s HUP systemd-logind 2>/dev/null || true
+        ok "suspensão e hibernação desligadas (tampa fechada só bloqueia a tela)"
+    else
+        warn "não consegui gravar em /etc/systemd — rode de novo para tentar"
+    fi
+
+    if have omarchy-powerprofiles-list && omarchy-powerprofiles-list 2>/dev/null | grep -qx performance; then
+        if [[ $(busctl get-property org.freedesktop.UPower /org/freedesktop/UPower \
+                org.freedesktop.UPower OnBattery 2>/dev/null) == "b true" ]]; then
+            # na bateria agora: só guarda a escolha para quando ligar na tomada
+            pp_dir="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/powerprofiles"
+            mkdir -p "$pp_dir" && echo performance >"$pp_dir/ac"
+        else
+            omarchy-powerprofiles-set ac performance >/dev/null 2>&1 || true
+        fi
+        ok "perfil de energia na tomada: desempenho"
+    fi
+fi
+
 # -------------------------------------------------------------------- layout
 if [[ -z $LAYOUT ]]; then
     step "Tiling"
@@ -382,4 +449,7 @@ cat <<EOF
   Uma janela ainda em tiling: Super + T solta/encaixa só ela
   Religar o tiling geral:    omarchy-hyprland-workspace-layout-default dwindle
   Desligar de novo:          omarchy-hyprland-workspace-layout-default floating
+  Bloqueio por inatividade:  tempos em ~/.config/omarchy/shell.json ("idle")
+                             · Super + Ctrl + I pausa o bloqueio
+  Suspensão de volta:        rode o script com --com-suspensao
 EOF
