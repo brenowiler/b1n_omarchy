@@ -23,7 +23,8 @@
 #
 # Apps: qBittorrent, Firefox, DBeaver, Wireshark e Telegram (repositório oficial);
 #       VS Code e Teams (teams-for-linux, cliente não oficial) do AUR;
-#       HopToDesk pelo Flatpak (Flathub), com acesso liberado a todos os arquivos.
+#       HopToDesk pelo Flatpak (Flathub), com acesso liberado a todos os arquivos;
+#       Chrome Remote Desktop como web app (acesso remoto com copiar/colar).
 #
 # Usa só os comandos do próprio Omarchy (4.x), então sobrevive às atualizações:
 #   omarchy-theme-install                   clona o tema em ~/.config/omarchy/themes e aplica
@@ -213,7 +214,7 @@ HOP_ID="com.hoptodesk.HopToDesk"
 installed() { pacman -Q "$1" >/dev/null 2>&1; }
 
 step "Apps"
-echo "  qBittorrent, Firefox, DBeaver, Wireshark, Telegram, VS Code, HopToDesk e Teams"
+echo "  qBittorrent, Firefox, DBeaver, Wireshark, Telegram, VS Code, HopToDesk, Teams e Chrome Remote Desktop"
 if [[ -z $APPS ]]; then
     case $(ask "  Instalar os que faltarem? [S/n] " s) in
         [nN]*) APPS=0 ;;
@@ -288,6 +289,16 @@ if (( APPS )); then
         fi
     else
         failed+=("HopToDesk (Flatpak)")
+    fi
+
+    # Chrome Remote Desktop: web app do Omarchy (abre no Chromium, nativo no
+    # Wayland, então copiar e colar funciona nos dois sentidos)
+    if [[ ! -f $HOME/.local/share/applications/Chrome\ Remote\ Desktop.desktop ]] &&
+        have omarchy-webapp-install; then
+        echo "  Web app: Chrome Remote Desktop…"
+        omarchy-webapp-install "Chrome Remote Desktop" "https://remotedesktop.google.com/access" \
+            "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/chrome-remote-desktop.png" \
+            >/dev/null 2>&1 || failed+=("Chrome Remote Desktop (web app)")
     fi
 
     # Wireshark: capturar tráfego sem sudo exige o grupo wireshark

@@ -8,7 +8,7 @@ dá para rodar de novo sem medo.
 |---|---|
 | **Tema** | instala e aplica o [Europa](https://github.com/donnes/omarchy-europa-theme) (grafite com destaque branco-gelo, painéis translúcidos) |
 | **Claude Desktop** | app oficial da Anthropic (pacote `claude-desktop`, pelo instalador do Omarchy) |
-| **Apps** | qBittorrent, Firefox, DBeaver, Wireshark e Telegram (repositório oficial); VS Code e Teams (cliente `teams-for-linux`) do AUR; HopToDesk pelo Flatpak (Flathub) |
+| **Apps** | qBittorrent, Firefox, DBeaver, Wireshark e Telegram (repositório oficial); VS Code e Teams (cliente `teams-for-linux`) do AUR; HopToDesk pelo Flatpak (Flathub); Chrome Remote Desktop como web app |
 | **Borda discreta** | a borda da janela em foco fica no branco-gelo do tema a 35%, em vez da cor cheia |
 | **Colar digitando** | `Super + Shift + V` digita o que está copiado, para apps que não aceitam colar (HopToDesk) |
 | **Sem suspensão** | o computador nunca suspende nem hiberna (nem ao fechar a tampa); o bloqueio por inatividade continua; perfil de energia *desempenho* na tomada |
@@ -109,6 +109,9 @@ e vale para qualquer tema. Para mudar a intensidade, troque os dois últimos dí
   arquivos funcionar. Se a versão do AUR (`hoptodesk-bin`) estiver instalada, ela é removida e a
   configuração dela (ID e senha) é copiada para o Flatpak. Ver/mudar permissões:
   `flatpak override --user --show com.hoptodesk.HopToDesk` (ou o app Flatseal).
+- Acesso remoto com copiar/colar: prefira o **Chrome Remote Desktop** (web app no menu). Ele roda
+  no Chromium, nativo no Wayland, então Ctrl+C/Ctrl+V funciona nos dois sentidos; arquivos vão pelo
+  painel lateral da sessão. Na máquina acessada, instale o host em remotedesktop.google.com/access.
 - Colar no HopToDesk: o campo de ID/senha não recebe o que foi copiado em apps Wayland. Use
   **Super + Shift + V**, que o script cria: ele *digita* o que está copiado (com `wtype`) e funciona
   em qualquer campo que não aceita colar. Solte as teclas logo após apertar.
