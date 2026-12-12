@@ -8,9 +8,9 @@ dá para rodar de novo sem medo.
 |---|---|
 | **Tema** | instala e aplica o [Europa](https://github.com/donnes/omarchy-europa-theme) (grafite com destaque branco-gelo, painéis translúcidos) |
 | **Claude Desktop** | app oficial da Anthropic (pacote `claude-desktop`, pelo instalador do Omarchy) |
-| **Apps** | qBittorrent, Firefox, DBeaver, Wireshark e Telegram (repositório oficial); VS Code e Teams (cliente `teams-for-linux`) do AUR; HopToDesk pelo Flatpak (Flathub); Chrome Remote Desktop como web app |
+| **Apps** | qBittorrent, Firefox, DBeaver, Wireshark e Telegram (repositório oficial); VS Code e Teams (cliente `teams-for-linux`) do AUR; Chrome Remote Desktop como web app (acesso remoto) |
 | **Borda discreta** | a borda da janela em foco fica no branco-gelo do tema a 35%, em vez da cor cheia |
-| **Colar digitando** | `Super + Shift + V` digita o que está copiado, para apps que não aceitam colar (HopToDesk) |
+| **Colar digitando** | `Super + Shift + V` digita o que está copiado, para apps que não aceitam colar |
 | **Sem suspensão** | o computador nunca suspende nem hiberna (nem ao fechar a tampa); o bloqueio por inatividade continua; perfil de energia *desempenho* na tomada |
 | **Sem tiling** | todas as janelas abrem flutuando, em cascata, com barra de título e botões de **minimizar, maximizar e fechar** |
 
@@ -104,18 +104,12 @@ e vale para qualquer tema. Para mudar a intensidade, troque os dois últimos dí
 - **Wireshark**: o script põe seu usuário no grupo `wireshark` (captura sem sudo após sair e entrar de novo).
 - **Claude Desktop**: se já estiver instalado (por exemplo pelo menu do Omarchy), o script só avisa.
 - Os apps do AUR são compilados na hora: a instalação pode levar alguns minutos.
-- O HopToDesk vem do Flathub (`com.hoptodesk.HopToDesk`), instalado só para o seu usuário. O script
-  libera o disco todo, `/run/media` e `/mnt` (pendrives), dispositivos e Wayland, para a cópia de
-  arquivos funcionar. Se a versão do AUR (`hoptodesk-bin`) estiver instalada, ela é removida e a
-  configuração dela (ID e senha) é copiada para o Flatpak. Ver/mudar permissões:
-  `flatpak override --user --show com.hoptodesk.HopToDesk` (ou o app Flatseal).
-- Acesso remoto com copiar/colar: prefira o **Chrome Remote Desktop** (web app no menu). Ele roda
+- Acesso remoto: **Chrome Remote Desktop** (web app no menu). Ele roda
   no Chromium, nativo no Wayland, então Ctrl+C/Ctrl+V funciona nos dois sentidos; arquivos vão pelo
   painel lateral da sessão. Na máquina acessada, instale o host em remotedesktop.google.com/access.
-- Colar no HopToDesk: o campo de ID/senha não recebe o que foi copiado em apps Wayland. Use
-  **Super + Shift + V**, que o script cria: ele *digita* o que está copiado (com `wtype`) e funciona
-  em qualquer campo que não aceita colar. Solte as teclas logo após apertar.
-- Se o HopToDesk não aparecer no menu logo após instalar, saia e entre de novo na sessão.
+- **Super + Shift + V** *digita* o que está copiado (com `wtype`): serve em qualquer app ou campo
+  que não aceita colar. Solte as teclas logo após apertar.
+- O HopToDesk saiu do projeto: se uma versão anterior do script o instalou, ela é removida.
 
 ## Licença
 

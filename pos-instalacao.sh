@@ -19,11 +19,10 @@
 #                     inatividade continua de qualquer jeito)
 #
 # Sempre grava o atalho Super+Shift+V, que digita o que está copiado
-# (para apps que não aceitam colar, como o HopToDesk).
+# (para apps e campos que não aceitam colar).
 #
 # Apps: qBittorrent, Firefox, DBeaver, Wireshark e Telegram (repositório oficial);
 #       VS Code e Teams (teams-for-linux, cliente não oficial) do AUR;
-#       HopToDesk pelo Flatpak (Flathub), com acesso liberado a todos os arquivos;
 #       Chrome Remote Desktop como web app (acesso remoto com copiar/colar).
 #
 # Usa só os comandos do próprio Omarchy (4.x), então sobrevive às atualizações:
@@ -138,7 +137,7 @@ else
 fi
 
 # ------------------------------------------------------------ colar digitando
-# Alguns apps X11 (como o HopToDesk) não recebem o que foi copiado em apps
+# Alguns apps X11 não recebem o que foi copiado em apps
 # Wayland. Super+Shift+V digita o conteúdo copiado com o wtype, então funciona
 # em qualquer campo, inclusive o de ID e senha. O sleep espera você soltar as
 # teclas, senão o Super/Shift seguros se misturam ao texto digitado.
@@ -153,7 +152,7 @@ fi
 mkdir -p "$(dirname "$BINDINGS")"
 cat >> "$BINDINGS" <<COLAR
 $PASTE_BEGIN
--- Digita o que está copiado, para apps que não aceitam colar (ex.: HopToDesk)
+-- Digita o que está copiado, para apps que não aceitam colar
 o.bind("SUPER + SHIFT + V", "Colar digitando", "sleep 0.4; wl-paste --no-newline | wtype -")
 $PASTE_END
 COLAR
@@ -208,13 +207,13 @@ fi
 REPO_APPS=(qbittorrent firefox dbeaver wireshark-qt telegram-desktop)
 # AUR: "pacote|nome"
 AUR_APPS=("visual-studio-code-bin|Visual Studio Code" "teams-for-linux-bin|Teams (teams-for-linux)")
-# Flatpak (Flathub)
+# removido se ainda estiver instalado por uma versão anterior do script
 HOP_ID="com.hoptodesk.HopToDesk"
 
 installed() { pacman -Q "$1" >/dev/null 2>&1; }
 
 step "Apps"
-echo "  qBittorrent, Firefox, DBeaver, Wireshark, Telegram, VS Code, HopToDesk, Teams e Chrome Remote Desktop"
+echo "  qBittorrent, Firefox, DBeaver, Wireshark, Telegram, VS Code, Teams e Chrome Remote Desktop"
 if [[ -z $APPS ]]; then
     case $(ask "  Instalar os que faltarem? [S/n] " s) in
         [nN]*) APPS=0 ;;
@@ -255,40 +254,18 @@ if (( APPS )); then
         installed "$pkg" || failed+=("$name")
     done
 
-    # HopToDesk pelo Flatpak do Flathub, com acesso amplo a arquivos para a cópia funcionar
-    echo "  Flatpak: HopToDesk…"
-    if ! have flatpak; then
-        if have omarchy-pkg-add; then omarchy-pkg-add flatpak || true
-        else sudo pacman -S --needed --noconfirm flatpak || true; fi
-    fi
-    if have flatpak; then
-        flatpak remote-add --user --if-not-exists flathub \
-            https://dl.flathub.org/repo/flathub.flatpakrepo || true
-        if ! flatpak info "$HOP_ID" >/dev/null 2>&1; then
-            flatpak install --user -y --noninteractive flathub "$HOP_ID" || true
-        fi
-    fi
+    # HopToDesk saiu do projeto (o Chrome Remote Desktop o substitui): remove
+    # o que versões anteriores deste script instalaram
     if have flatpak && flatpak info "$HOP_ID" >/dev/null 2>&1; then
-        # o pacote do Flathub só enxerga a home; libera o disco todo, pendrives
-        # (/run/media, /mnt), dispositivos (entrada remota) e Wayland
-        flatpak override --user "$HOP_ID" \
-            --filesystem=host --filesystem=/run/media --filesystem=/mnt \
-            --device=all --socket=wayland --socket=x11 --share=network \
-            --talk-name=org.kde.StatusNotifierWatcher \
-            --talk-name=org.freedesktop.Notifications || true
-        # a versão antiga do AUR sai; o ID e a senha dela passam para o Flatpak
-        if installed hoptodesk-bin; then
-            hop_new="$HOME/.var/app/$HOP_ID/config/hoptodesk"
-            if [[ -d $HOME/.config/hoptodesk && ! -e $hop_new ]]; then
-                mkdir -p "$hop_new" && cp -a "$HOME/.config/hoptodesk/." "$hop_new/"
-            fi
-            pkill -x hoptodesk 2>/dev/null || true
-            if sudo pacman -Rns --noconfirm hoptodesk-bin; then
-                ok "HopToDesk do AUR removido (configuração copiada para o Flatpak)"
-            fi
+        pkill -f hoptodesk 2>/dev/null || true
+        if flatpak uninstall --user -y --noninteractive "$HOP_ID" >/dev/null 2>&1; then
+            flatpak override --user --reset "$HOP_ID" 2>/dev/null || true
+            ok "HopToDesk (Flatpak) removido"
         fi
-    else
-        failed+=("HopToDesk (Flatpak)")
+    fi
+    if installed hoptodesk-bin; then
+        pkill -x hoptodesk 2>/dev/null || true
+        if sudo pacman -Rns --noconfirm hoptodesk-bin; then ok "HopToDesk (AUR) removido"; fi
     fi
 
     # Chrome Remote Desktop: web app do Omarchy (abre no Chromium, nativo no
