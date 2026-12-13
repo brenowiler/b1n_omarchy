@@ -9,6 +9,7 @@ dá para rodar de novo sem medo.
 | **Tema** | instala e aplica o [Europa](https://github.com/donnes/omarchy-europa-theme) (grafite com destaque branco-gelo, painéis translúcidos) |
 | **Claude Desktop** | app oficial da Anthropic (pacote `claude-desktop`, pelo instalador do Omarchy) |
 | **Apps** | qBittorrent, Firefox, DBeaver, Wireshark e Telegram (repositório oficial); VS Code e Teams (cliente `teams-for-linux`) do AUR; Chrome Remote Desktop como web app (acesso remoto) |
+| **Monitor SEFAZ** | plugin da barra com a disponibilidade dos webservices de NF-e, NFC-e, CT-e, MDF-e, NFS-e e outros documentos por estado ([omarchy-monitor-sefaz](https://github.com/brenowiler/omarchy-monitor-sefaz)). Instalado por padrão; se já estiver, só é atualizado |
 | **Borda discreta** | a borda da janela em foco fica no branco-gelo do tema a 35%, em vez da cor cheia |
 | **Colar digitando** | `Super + Shift + V` digita o que está copiado, para apps que não aceitam colar |
 | **Sem suspensão** | o computador nunca suspende nem hiberna (nem ao fechar a tampa); o bloqueio por inatividade continua; perfil de energia *desempenho* na tomada |
@@ -32,6 +33,7 @@ Sem opções, ele pergunta o que fazer em cada parte. Para escolher direto:
 | `--sem-tema` | não reinstala o tema |
 | `--claude` / `--sem-claude` | instala / pula o Claude Desktop |
 | `--apps` / `--sem-apps` | instala / pula os apps |
+| `--sem-sefaz` | não instala o Monitor SEFAZ |
 | `--borda-original` | volta a borda da janela em foco à cor do tema |
 | `--com-suspensao` | devolve a suspensão/hibernação padrão do Omarchy |
 

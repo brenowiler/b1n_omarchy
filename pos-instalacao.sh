@@ -12,11 +12,17 @@
 #   --sem-claude  não instala o Claude Desktop
 #   --apps        instala os apps abaixo sem perguntar
 #   --sem-apps    não instala os apps
+#   --sem-sefaz   não instala o Monitor SEFAZ (instalado por padrão)
 #   --borda-original  volta a borda da janela em foco à cor do tema
 #                     (por padrão ela fica discreta: branco-gelo a 35%)
 #   --com-suspensao   devolve a suspensão/hibernação padrão do Omarchy
 #                     (por padrão o script as desliga; o bloqueio por
 #                     inatividade continua de qualquer jeito)
+#
+# Monitor SEFAZ: plugin da barra com a disponibilidade dos webservices de
+# NF-e, NFC-e, CT-e, MDF-e, NFS-e e outros documentos por estado
+# (github.com/brenowiler/omarchy-monitor-sefaz). Instalado por padrão; se já
+# estiver instalado, só é atualizado.
 #
 # Sempre grava o atalho Super+Shift+V, que digita o que está copiado
 # (para apps e campos que não aceitam colar).
@@ -55,7 +61,7 @@ ask() {
     printf '%s' "${reply:-$default}"
 }
 
-LAYOUT="" THEME=1 CLAUDE="" APPS="" BORDER=1 SLEEP=0
+LAYOUT="" THEME=1 CLAUDE="" APPS="" BORDER=1 SLEEP=0 SEFAZ=1
 for arg in "$@"; do
     case $arg in
         --flutuante|--floating) LAYOUT=floating ;;
@@ -68,8 +74,9 @@ for arg in "$@"; do
         --sem-claude)           CLAUDE=0 ;;
         --apps)                 APPS=1 ;;
         --sem-apps)             APPS=0 ;;
+        --sem-sefaz)            SEFAZ=0 ;;
         -h|--help)
-            echo "uso: pos-instalacao.sh [--flutuante | --tiling | --manter] [--sem-tema] [--claude | --sem-claude] [--apps | --sem-apps] [--borda-original] [--com-suspensao]"
+            echo "uso: pos-instalacao.sh [--flutuante | --tiling | --manter] [--sem-tema] [--claude | --sem-claude] [--apps | --sem-apps] [--sem-sefaz] [--borda-original] [--com-suspensao]"
             exit 0 ;;
         *) die "opção desconhecida: $arg (use --help)" ;;
     esac
@@ -292,6 +299,61 @@ if (( APPS )); then
     fi
 else
     ok "pulado"
+fi
+
+# ------------------------------------------------------------- Monitor SEFAZ
+SEFAZ_URL="https://github.com/brenowiler/omarchy-monitor-sefaz.git"
+SEFAZ_ID="b1n.monitor-sefaz"
+SEFAZ_DIR="$HOME/.config/omarchy/plugins/$SEFAZ_ID"
+# instalado fora da sessão gráfica: fica para pôr na barra na próxima vez
+SEFAZ_PENDENTE="${XDG_STATE_HOME:-$HOME/.local/state}/b1n_omarchy/sefaz-fora-da-barra"
+
+# Põe o widget na barra (lado direito, o padrão do plugin) sem mexer no que
+# já está lá. Só funciona com o shell do Omarchy rodando.
+sefaz_na_barra() {
+    if (( IN_SESSION )) && omarchy-bar put "$SEFAZ_ID" >/dev/null 2>&1; then
+        rm -f "$SEFAZ_PENDENTE"
+        return 0
+    fi
+    mkdir -p "${SEFAZ_PENDENTE%/*}" && : > "$SEFAZ_PENDENTE"
+    return 1
+}
+
+if (( SEFAZ )); then
+    step "Monitor SEFAZ (disponibilidade dos documentos fiscais na barra)"
+    printf '  %s%s%s\n' "$c_dim" "$SEFAZ_URL" "$c_off"
+    if ! have omarchy-plugin-add; then
+        warn "este Omarchy não tem plugins da barra (precisa do 4.x): atualize com omarchy-update"
+    elif [[ -d $SEFAZ_DIR/.git ]]; then
+        antes=$(git -C "$SEFAZ_DIR" rev-parse HEAD 2>/dev/null || true)
+        if omarchy-plugin-update "$SEFAZ_ID" --yes >/dev/null 2>&1; then
+            if [[ $(git -C "$SEFAZ_DIR" rev-parse HEAD 2>/dev/null) != "$antes" ]]; then
+                # o painel só carrega o código novo com o shell reiniciado
+                if (( IN_SESSION )) && have omarchy-restart-shell; then
+                    omarchy-restart-shell >/dev/null 2>&1 || true
+                fi
+                ok "atualizado para a versão $(jq -r .version "$SEFAZ_DIR/manifest.json" 2>/dev/null)"
+            else
+                ok "já instalado e em dia (versão $(jq -r .version "$SEFAZ_DIR/manifest.json" 2>/dev/null))"
+            fi
+        else
+            warn "não atualizou (sem internet ou com alterações locais): omarchy plugin update $SEFAZ_ID"
+        fi
+        if [[ -e $SEFAZ_PENDENTE ]]; then
+            if sefaz_na_barra; then ok "colocado na barra"
+            else warn "abra a sessão gráfica e rode de novo para pôr na barra"; fi
+        fi
+    elif omarchy-plugin-add "$SEFAZ_URL" --yes >/dev/null 2>&1; then
+        # --yes não liga o plugin sozinho: põe na barra (no lado direito, o
+        # padrão do plugin) sem mexer em nada que já esteja lá
+        if sefaz_na_barra; then
+            ok "instalado e na barra — clique na bandeira para ver os documentos e estados"
+        else
+            ok "instalado; vai para a barra quando o script rodar dentro da sessão gráfica"
+        fi
+    else
+        warn "não instalou (veja se há internet); tente: omarchy plugin add $SEFAZ_URL --enable"
+    fi
 fi
 
 # ------------------------------------------------------------------- energia
