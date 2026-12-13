@@ -603,6 +603,7 @@ cat <<EOF
   Trocar de tema:            Super + Ctrl + Shift + Espaço
   Botões da janela:          −  minimizar (vai para a dock)  □  maximizar
                              ◫  encaixar no tiling  ×  fechar  · duplo clique na barra maximiza
+  Tiling só nesta área:      Super + Alt + L  (organiza as janelas lado a lado)
   Layout só desta área:      Super + L  (tiling → flutuante → rolagem)
   Uma janela ainda em tiling: Super + T solta/encaixa só ela
   Religar o tiling geral:    omarchy-hyprland-workspace-layout-default dwindle

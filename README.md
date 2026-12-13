@@ -129,6 +129,7 @@ O modo flutuante é o do próprio Omarchy, então continua funcionando após `om
 
 | Atalho | |
 |---|---|
+| `Super + Alt + L` | **liga o tiling só na área atual** e já organiza as janelas lado a lado (de flutuante, um toque) |
 | `Super + L` | troca o layout só da área atual (tiling → flutuante → rolagem) |
 | `Super + T` | solta/encaixa só a janela atual |
 | `Super + Ctrl + Shift + Espaço` | troca de tema |
