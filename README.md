@@ -8,7 +8,7 @@ dá para rodar de novo sem medo.
 |---|---|
 | **Tema** | instala e aplica o [Europa](https://github.com/donnes/omarchy-europa-theme) (grafite com destaque branco-gelo, painéis translúcidos) |
 | **Claude Desktop** | app oficial da Anthropic (pacote `claude-desktop`, pelo instalador do Omarchy) |
-| **Apps** | qBittorrent, Firefox, DBeaver, Wireshark e Telegram (repositório oficial); VS Code e Teams (cliente `teams-for-linux`) do AUR; Chrome Remote Desktop como web app (acesso remoto) |
+| **Apps** | qBittorrent, Firefox, DBeaver, Wireshark e Telegram (repositório oficial); VS Code e Teams (cliente `teams-for-linux`) do AUR; Chrome Remote Desktop como web app (acesso remoto); **WhatsApp Trabalho**, um segundo WhatsApp com conta separada |
 | **Monitor SEFAZ** | plugin da barra com a disponibilidade dos webservices de NF-e, NFC-e, CT-e, MDF-e, NFS-e e outros documentos por estado ([omarchy-monitor-sefaz](https://github.com/brenowiler/omarchy-monitor-sefaz)). Instalado por padrão; se já estiver, só é atualizado |
 | **Borda discreta** | a borda da janela em foco fica no branco-gelo do tema a 35%, em vez da cor cheia |
 | **Colar digitando** | `Super + Shift + V` digita o que está copiado, para apps que não aceitam colar |
@@ -42,6 +42,23 @@ Exemplo, só os apps:
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/brenowiler/b1n_omarchy/main/pos-instalacao.sh) --apps --sem-tema --sem-claude --manter
 ```
+
+## Dois WhatsApp (pessoal e trabalho)
+
+O Omarchy já traz o WhatsApp (web app). O script acrescenta o **WhatsApp Trabalho**: o mesmo
+WhatsApp Web, mas com um diretório de dados próprio do navegador
+(`~/.local/share/b1n_omarchy/whatsapp-trabalho`), que é o jeito indicado no manual do Omarchy
+para separar logins. Cada um fica conectado numa conta, com as próprias notificações, e os dois
+abrem ao mesmo tempo. O ícone do de trabalho tem uma maleta no canto.
+
+| Atalho | |
+|---|---|
+| `Super + Shift + Alt + G` | WhatsApp pessoal (o do Omarchy) |
+| `Super + Shift + Alt + W` | WhatsApp Trabalho |
+
+Na primeira vez que abrir o WhatsApp Trabalho, leia o QR code com o celular da conta de
+trabalho (*Aparelhos conectados*). Para remover: menu do Omarchy, *Remove > Web App*, e apague a
+pasta acima.
 
 ## Energia: sem suspensão
 

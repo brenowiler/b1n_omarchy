@@ -29,7 +29,9 @@
 #
 # Apps: qBittorrent, Firefox, DBeaver, Wireshark e Telegram (repositório oficial);
 #       VS Code e Teams (teams-for-linux, cliente não oficial) do AUR;
-#       Chrome Remote Desktop como web app (acesso remoto com copiar/colar).
+#       Chrome Remote Desktop como web app (acesso remoto com copiar/colar);
+#       WhatsApp Trabalho: um segundo WhatsApp, com conta separada do
+#       WhatsApp do Omarchy (Super+Shift+Alt+G pessoal, Super+Shift+Alt+W trabalho).
 #
 # Usa só os comandos do próprio Omarchy (4.x), então sobrevive às atualizações:
 #   omarchy-theme-install                   clona o tema em ~/.config/omarchy/themes e aplica
@@ -168,6 +170,7 @@ if have wtype && have wl-paste; then
 else
     warn "atalho gravado, mas falta wtype/wl-clipboard (omarchy-pkg-add wtype wl-clipboard)"
 fi
+
 if (( IN_SESSION )); then hyprctl reload >/dev/null 2>&1 || true; fi
 
 # ------------------------------------------------------------ Claude Desktop
@@ -220,7 +223,7 @@ HOP_ID="com.hoptodesk.HopToDesk"
 installed() { pacman -Q "$1" >/dev/null 2>&1; }
 
 step "Apps"
-echo "  qBittorrent, Firefox, DBeaver, Wireshark, Telegram, VS Code, Teams e Chrome Remote Desktop"
+echo "  qBittorrent, Firefox, DBeaver, Wireshark, Telegram, VS Code, Teams, Chrome Remote Desktop e WhatsApp Trabalho"
 if [[ -z $APPS ]]; then
     case $(ask "  Instalar os que faltarem? [S/n] " s) in
         [nN]*) APPS=0 ;;
@@ -285,6 +288,45 @@ if (( APPS )); then
             >/dev/null 2>&1 || failed+=("Chrome Remote Desktop (web app)")
     fi
 
+    # WhatsApp Trabalho: o mesmo web app do WhatsApp, mas com um diretório de
+    # dados próprio do navegador (o jeito que o manual do Omarchy indica para
+    # separar logins), então cada um fica conectado numa conta. O perfil com
+    # outro nome dá à janela uma classe própria: dock e barra de título
+    # distinguem os dois.
+    if have omarchy-webapp-install; then
+        wa_dados="$HOME/.local/share/b1n_omarchy/whatsapp-trabalho"
+        wa_desktop="$HOME/.local/share/applications/WhatsApp Trabalho.desktop"
+        if [[ ! -f $wa_desktop ]]; then
+            echo "  Web app: WhatsApp Trabalho…"
+            mkdir -p "$wa_dados"
+            # ícone do WhatsApp com uma maleta no canto, para não confundir os dois
+            wa_icone="WhatsApp"
+            wa_tmp="$(mktemp -d)"
+            for src in /usr/share/icons/hicolor/{512x512,256x256,48x48}/apps/WhatsApp.png; do
+                [[ -f $src ]] || continue
+                im=$(command -v magick || command -v convert || true)
+                if [[ -n $im ]] && "$im" "$src" -resize 256x256 \
+                    \( -size 112x112 xc:'#1c1c1e' -fill none -stroke '#e1ebf7' -strokewidth 6 \
+                       -draw 'rectangle 3,3 108,108' -fill '#e1ebf7' -stroke none \
+                       -draw 'rectangle 20,44 92,90' -fill none -stroke '#e1ebf7' -strokewidth 7 \
+                       -draw 'rectangle 40,30 72,44' -stroke '#1c1c1e' -strokewidth 5 \
+                       -draw 'line 20,63 92,63' \) \
+                    -gravity southeast -composite "$wa_tmp/whatsapp-trabalho.png" 2>/dev/null; then
+                    wa_icone="$wa_tmp/whatsapp-trabalho.png"
+                fi
+                break
+            done
+            if omarchy-webapp-install "WhatsApp Trabalho" "https://web.whatsapp.com/" "$wa_icone" \
+                "omarchy-launch-webapp https://web.whatsapp.com/ --user-data-dir=$wa_dados --profile-directory=Trabalho" \
+                >/dev/null 2>&1; then
+                sed -i 's/^StartupWMClass=.*/StartupWMClass=chrome-web.whatsapp.com__-Trabalho/' "$wa_desktop"
+            else
+                failed+=("WhatsApp Trabalho (web app)")
+            fi
+            rm -rf "$wa_tmp"
+        fi
+    fi
+
     # Wireshark: capturar tráfego sem sudo exige o grupo wireshark
     if installed wireshark-qt && ! id -nG 2>/dev/null | grep -qw wireshark; then
         if sudo usermod -aG wireshark "$USER"; then
@@ -300,6 +342,22 @@ if (( APPS )); then
 else
     ok "pulado"
 fi
+
+# Dois WhatsApp: cada atalho abre (ou traz para a frente) o seu, procurando
+# pela classe da janela. O atalho padrão do Omarchy procura pelo título
+# "WhatsApp", que os dois têm, então ele é refeito para achar só o pessoal.
+WA_BEGIN="-- >>> b1n_omarchy: dois whatsapp"
+WA_END="-- <<< b1n_omarchy: dois whatsapp"
+sed -i "/^$WA_BEGIN\$/,/^$WA_END\$/d" "$BINDINGS"
+if [[ -f "$HOME/.local/share/applications/WhatsApp Trabalho.desktop" ]]; then
+    cat >> "$BINDINGS" <<WHATS
+$WA_BEGIN
+o.rebind("SUPER + SHIFT + ALT + G", "WhatsApp", "omarchy-launch-or-focus chrome-web.whatsapp.com__-Default -- omarchy-launch-webapp https://web.whatsapp.com/")
+o.bind("SUPER + SHIFT + ALT + W", "WhatsApp Trabalho", "omarchy-launch-or-focus chrome-web.whatsapp.com__-Trabalho -- omarchy-launch-webapp https://web.whatsapp.com/ --user-data-dir=$HOME/.local/share/b1n_omarchy/whatsapp-trabalho --profile-directory=Trabalho")
+$WA_END
+WHATS
+fi
+if (( IN_SESSION )); then hyprctl reload >/dev/null 2>&1 || true; fi
 
 # ------------------------------------------------------------- Monitor SEFAZ
 SEFAZ_URL="https://github.com/brenowiler/omarchy-monitor-sefaz.git"
