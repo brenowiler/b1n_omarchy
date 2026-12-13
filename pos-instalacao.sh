@@ -3,7 +3,11 @@
 #
 #   bash <(curl -fsSL https://raw.githubusercontent.com/brenowiler/b1n_omarchy/main/pos-instalacao.sh)
 #
+# Instalação completa, sem perguntas:
+#   bash <(curl -fsSL https://raw.githubusercontent.com/brenowiler/b1n_omarchy/main/pos-instalacao.sh) --tudo
+#
 # Opções (sem opção, pergunta o que fazer):
+#   --tudo        instala tudo sem perguntar (= --flutuante --claude --apps)
 #   --flutuante   desliga o tiling: todas as áreas de trabalho com janelas flutuantes
 #   --tiling      volta ao tiling padrão do Omarchy (dwindle)
 #   --manter      não mexe no layout, só instala o tema
@@ -66,6 +70,7 @@ ask() {
 LAYOUT="" THEME=1 CLAUDE="" APPS="" BORDER=1 SLEEP=0 SEFAZ=1
 for arg in "$@"; do
     case $arg in
+        --tudo)                 LAYOUT=${LAYOUT:-floating} CLAUDE=${CLAUDE:-1} APPS=${APPS:-1} ;;
         --flutuante|--floating) LAYOUT=floating ;;
         --tiling)               LAYOUT=dwindle ;;
         --manter)               LAYOUT=keep ;;
@@ -78,7 +83,7 @@ for arg in "$@"; do
         --sem-apps)             APPS=0 ;;
         --sem-sefaz)            SEFAZ=0 ;;
         -h|--help)
-            echo "uso: pos-instalacao.sh [--flutuante | --tiling | --manter] [--sem-tema] [--claude | --sem-claude] [--apps | --sem-apps] [--sem-sefaz] [--borda-original] [--com-suspensao]"
+            echo "uso: pos-instalacao.sh [--tudo] [--flutuante | --tiling | --manter] [--sem-tema] [--claude | --sem-claude] [--apps | --sem-apps] [--sem-sefaz] [--borda-original] [--com-suspensao]"
             exit 0 ;;
         *) die "opção desconhecida: $arg (use --help)" ;;
     esac

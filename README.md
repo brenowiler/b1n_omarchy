@@ -15,18 +15,35 @@ dá para rodar de novo sem medo.
 | **Sem suspensão** | o computador nunca suspende nem hiberna (nem ao fechar a tampa); o bloqueio por inatividade continua; perfil de energia *desempenho* na tomada |
 | **Sem tiling** | todas as janelas abrem flutuando, em cascata, com barra de título e botões de **minimizar, maximizar e fechar** |
 
-## Como usar
+## Instalação completa
 
-No terminal do Omarchy (`Super + Enter`), como seu usuário (sem `sudo`; a senha é pedida quando precisa):
+Abra o terminal do Omarchy (`Super + Enter`) e cole o comando abaixo. Ele instala **tudo** da
+tabela acima, sem fazer perguntas:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/brenowiler/b1n_omarchy/main/pos-instalacao.sh) --tudo
+```
+
+- Rode como seu usuário, **sem `sudo`**. A senha é pedida quando precisa.
+- Leva alguns minutos (baixa os apps). No fim aparece **==> Pronto** com os atalhos.
+- Depois, saia e entre de novo na sessão para tudo valer (por exemplo, o
+  grupo do Wireshark).
+- Pode rodar de novo quando quiser: o que já está instalado é pulado e o Monitor SEFAZ é
+  atualizado.
+
+## Instalação escolhendo as partes
+
+Sem `--tudo`, o script pergunta antes de cada parte opcional (Claude Desktop, apps e tiling):
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/brenowiler/b1n_omarchy/main/pos-instalacao.sh)
 ```
 
-Sem opções, ele pergunta o que fazer em cada parte. Para escolher direto:
+Ou escolha direto com as opções:
 
 | Opção | Efeito |
 |---|---|
+| `--tudo` | instala tudo sem perguntar (o mesmo que `--flutuante --claude --apps`) |
 | `--flutuante` | desliga o tiling em todas as áreas de trabalho |
 | `--tiling` | volta ao tiling padrão do Omarchy |
 | `--manter` | não mexe no layout |
