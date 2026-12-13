@@ -35,7 +35,9 @@
 #       VS Code e Teams (teams-for-linux, cliente não oficial) do AUR;
 #       Chrome Remote Desktop como web app (acesso remoto com copiar/colar);
 #       WhatsApp Trabalho: um segundo WhatsApp, com conta separada do
-#       WhatsApp do Omarchy (Super+Shift+Alt+G pessoal, Super+Shift+Alt+W trabalho).
+#       WhatsApp do Omarchy (Super+Shift+Alt+G pessoal, Super+Shift+Alt+W trabalho);
+#       Outlook e Teams (Microsoft 365) de cada empresa em CONTAS_365, cada
+#       empresa com o próprio login.
 #
 # Usa só os comandos do próprio Omarchy (4.x), então sobrevive às atualizações:
 #   omarchy-theme-install                   clona o tema em ~/.config/omarchy/themes e aplica
@@ -227,8 +229,73 @@ HOP_ID="com.hoptodesk.HopToDesk"
 
 installed() { pacman -Q "$1" >/dev/null 2>&1; }
 
+# Contas Microsoft 365 empresariais: Outlook e Teams de cada uma, com login
+# separado. O Outlook e o Teams da mesma empresa dividem o login.
+CONTAS_365=(Teknisa Sodexo)
+ICONES_WEB="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png"
+
+# Ícone com um selo quadrado no canto: "maleta" ou uma letra.
+icone_com_selo() { # origem destino selo
+    local origem=$1 destino=$2 selo=$3 im fonte
+    im=$(command -v magick || command -v convert || true)
+    [[ -n $im && -f $origem ]] || return 1
+    if [[ $selo == maleta ]]; then
+        "$im" "$origem" -resize 256x256 \
+            \( -size 112x112 xc:'#1c1c1e' -fill none -stroke '#e1ebf7' -strokewidth 6 \
+               -draw 'rectangle 3,3 108,108' -fill '#e1ebf7' -stroke none \
+               -draw 'rectangle 20,44 92,90' -fill none -stroke '#e1ebf7' -strokewidth 7 \
+               -draw 'rectangle 40,30 72,44' -stroke '#1c1c1e' -strokewidth 5 \
+               -draw 'line 20,63 92,63' \) \
+            -gravity southeast -composite "$destino" 2>/dev/null
+    else
+        fonte=$(fc-match -f '%{file}' 'JetBrainsMono Nerd Font:bold' 2>/dev/null || true)
+        "$im" "$origem" -resize 256x256 \
+            \( -size 120x120 xc:'#1c1c1e' -fill none -stroke '#e1ebf7' -strokewidth 6 \
+               -draw 'rectangle 3,3 116,116' -stroke none -fill '#e1ebf7' \
+               ${fonte:+-font "$fonte"} -pointsize 92 -gravity center -annotate +0+4 "$selo" \) \
+            -gravity southeast -composite "$destino" 2>/dev/null
+    fi
+}
+
+# Web app com dados próprios do navegador (login separado, o jeito que o
+# manual do Omarchy indica) e um perfil com nome, que dá à janela uma classe
+# própria: dock e barra de título distinguem os apps iguais.
+webapp_conta() { # nome url icone(caminho, URL ou nome) pasta-de-dados perfil selo
+    local nome=$1 url=$2 icone=$3 dados=$4 perfil=$5 selo=$6
+    local desktop="$HOME/.local/share/applications/$nome.desktop" tmp origem="" classe
+    [[ -f $desktop ]] && return 0
+    have omarchy-webapp-install || return 1
+    echo "  Web app: $nome…"
+    mkdir -p "$dados"
+    tmp=$(mktemp -d)
+    if [[ $icone =~ ^https?:// ]]; then
+        curl -fsSL --max-time 15 -o "$tmp/origem.png" "$icone" 2>/dev/null && origem="$tmp/origem.png"
+    elif [[ -f $icone ]]; then
+        origem=$icone
+    else
+        for f in /usr/share/icons/hicolor/{512x512,256x256,48x48}/apps/"$icone".png; do
+            [[ -f $f ]] && { origem=$f; break; }
+        done
+    fi
+    if [[ -n $origem ]] && icone_com_selo "$origem" "$tmp/icone.png" "$selo"; then
+        icone="$tmp/icone.png"
+    fi
+    if omarchy-webapp-install "$nome" "$url" "$icone" \
+        "omarchy-launch-webapp $url --user-data-dir=$dados --profile-directory=$perfil" >/dev/null 2>&1; then
+        classe=$(omarchy-webapp-window-class "$url" 2>/dev/null || true)
+        if [[ -n $classe ]]; then
+            sed -i "s|^StartupWMClass=.*|StartupWMClass=${classe%-Default}-$perfil|" "$desktop"
+        fi
+        rm -rf "$tmp"
+        return 0
+    fi
+    rm -rf "$tmp"
+    return 1
+}
+
 step "Apps"
-echo "  qBittorrent, Firefox, DBeaver, Wireshark, Telegram, VS Code, Teams, Chrome Remote Desktop e WhatsApp Trabalho"
+echo "  qBittorrent, Firefox, DBeaver, Wireshark, Telegram, VS Code, Teams, Chrome Remote Desktop, WhatsApp Trabalho"
+echo "  e Outlook + Teams de: ${CONTAS_365[*]}"
 if [[ -z $APPS ]]; then
     case $(ask "  Instalar os que faltarem? [S/n] " s) in
         [nN]*) APPS=0 ;;
@@ -293,44 +360,22 @@ if (( APPS )); then
             >/dev/null 2>&1 || failed+=("Chrome Remote Desktop (web app)")
     fi
 
-    # WhatsApp Trabalho: o mesmo web app do WhatsApp, mas com um diretório de
-    # dados próprio do navegador (o jeito que o manual do Omarchy indica para
-    # separar logins), então cada um fica conectado numa conta. O perfil com
-    # outro nome dá à janela uma classe própria: dock e barra de título
-    # distinguem os dois.
-    if have omarchy-webapp-install; then
-        wa_dados="$HOME/.local/share/b1n_omarchy/whatsapp-trabalho"
-        wa_desktop="$HOME/.local/share/applications/WhatsApp Trabalho.desktop"
-        if [[ ! -f $wa_desktop ]]; then
-            echo "  Web app: WhatsApp Trabalho…"
-            mkdir -p "$wa_dados"
-            # ícone do WhatsApp com uma maleta no canto, para não confundir os dois
-            wa_icone="WhatsApp"
-            wa_tmp="$(mktemp -d)"
-            for src in /usr/share/icons/hicolor/{512x512,256x256,48x48}/apps/WhatsApp.png; do
-                [[ -f $src ]] || continue
-                im=$(command -v magick || command -v convert || true)
-                if [[ -n $im ]] && "$im" "$src" -resize 256x256 \
-                    \( -size 112x112 xc:'#1c1c1e' -fill none -stroke '#e1ebf7' -strokewidth 6 \
-                       -draw 'rectangle 3,3 108,108' -fill '#e1ebf7' -stroke none \
-                       -draw 'rectangle 20,44 92,90' -fill none -stroke '#e1ebf7' -strokewidth 7 \
-                       -draw 'rectangle 40,30 72,44' -stroke '#1c1c1e' -strokewidth 5 \
-                       -draw 'line 20,63 92,63' \) \
-                    -gravity southeast -composite "$wa_tmp/whatsapp-trabalho.png" 2>/dev/null; then
-                    wa_icone="$wa_tmp/whatsapp-trabalho.png"
-                fi
-                break
-            done
-            if omarchy-webapp-install "WhatsApp Trabalho" "https://web.whatsapp.com/" "$wa_icone" \
-                "omarchy-launch-webapp https://web.whatsapp.com/ --user-data-dir=$wa_dados --profile-directory=Trabalho" \
-                >/dev/null 2>&1; then
-                sed -i 's/^StartupWMClass=.*/StartupWMClass=chrome-web.whatsapp.com__-Trabalho/' "$wa_desktop"
-            else
-                failed+=("WhatsApp Trabalho (web app)")
-            fi
-            rm -rf "$wa_tmp"
-        fi
-    fi
+    # WhatsApp Trabalho: segundo WhatsApp, com conta separada do WhatsApp do
+    # Omarchy. Selo de maleta no ícone.
+    webapp_conta "WhatsApp Trabalho" "https://web.whatsapp.com/" WhatsApp \
+        "$HOME/.local/share/b1n_omarchy/whatsapp-trabalho" Trabalho maleta ||
+        failed+=("WhatsApp Trabalho (web app)")
+
+    # Outlook e Teams de cada empresa (Microsoft 365), com a inicial dela no ícone
+    for conta in "${CONTAS_365[@]}"; do
+        dados="$HOME/.local/share/b1n_omarchy/m365-${conta,,}"
+        webapp_conta "Outlook $conta" "https://outlook.office.com/mail/" \
+            "$ICONES_WEB/microsoft-outlook.png" "$dados" "$conta" "${conta:0:1}" ||
+            failed+=("Outlook $conta (web app)")
+        webapp_conta "Teams $conta" "https://teams.cloud.microsoft/" \
+            "$ICONES_WEB/microsoft-teams.png" "$dados" "$conta" "${conta:0:1}" ||
+            failed+=("Teams $conta (web app)")
+    done
 
     # Wireshark: capturar tráfego sem sudo exige o grupo wireshark
     if installed wireshark-qt && ! id -nG 2>/dev/null | grep -qw wireshark; then

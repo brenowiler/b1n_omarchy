@@ -8,7 +8,7 @@ dá para rodar de novo sem medo.
 |---|---|
 | **Tema** | instala e aplica o [Europa](https://github.com/donnes/omarchy-europa-theme) (grafite com destaque branco-gelo, painéis translúcidos) |
 | **Claude Desktop** | app oficial da Anthropic (pacote `claude-desktop`, pelo instalador do Omarchy) |
-| **Apps** | qBittorrent, Firefox, DBeaver, Wireshark e Telegram (repositório oficial); VS Code e Teams (cliente `teams-for-linux`) do AUR; Chrome Remote Desktop como web app (acesso remoto); **WhatsApp Trabalho**, um segundo WhatsApp com conta separada |
+| **Apps** | qBittorrent, Firefox, DBeaver, Wireshark e Telegram (repositório oficial); VS Code e Teams (cliente `teams-for-linux`) do AUR; Chrome Remote Desktop como web app (acesso remoto); **WhatsApp Trabalho**, um segundo WhatsApp com conta separada; **Outlook e Teams** (Microsoft 365) da Teknisa e da Sodexo, cada empresa com o próprio login |
 | **Monitor SEFAZ** | plugin da barra com a disponibilidade dos webservices de NF-e, NFC-e, CT-e, MDF-e, NFS-e e outros documentos por estado ([omarchy-monitor-sefaz](https://github.com/brenowiler/omarchy-monitor-sefaz)). Instalado por padrão; se já estiver, só é atualizado |
 | **Borda discreta** | a borda da janela em foco fica no branco-gelo do tema a 35%, em vez da cor cheia |
 | **Colar digitando** | `Super + Shift + V` digita o que está copiado, para apps que não aceitam colar |
@@ -76,6 +76,24 @@ abrem ao mesmo tempo. O ícone do de trabalho tem uma maleta no canto.
 Na primeira vez que abrir o WhatsApp Trabalho, leia o QR code com o celular da conta de
 trabalho (*Aparelhos conectados*). Para remover: menu do Omarchy, *Remove > Web App*, e apague a
 pasta acima.
+
+## Outlook e Teams de cada empresa (Microsoft 365)
+
+Para cada empresa da lista `CONTAS_365` no script (hoje **Teknisa** e **Sodexo**) são criados
+dois web apps, com a inicial da empresa no canto do ícone:
+
+| App | Endereço |
+|---|---|
+| **Outlook Teknisa** / **Outlook Sodexo** | `outlook.office.com/mail` |
+| **Teams Teknisa** / **Teams Sodexo** | `teams.cloud.microsoft` |
+
+Cada empresa tem um diretório de dados próprio do navegador
+(`~/.local/share/b1n_omarchy/m365-teknisa`, `…/m365-sodexo`). O Outlook e o Teams da mesma
+empresa dividem o login, mas as duas empresas nunca se misturam, nem com o seu Chrome pessoal.
+Abra pelo menu de apps (`Super + Espaço`) e entre com o e-mail de cada empresa na primeira vez.
+
+Para outra empresa, acrescente o nome em `CONTAS_365` e rode o script de novo. Para remover um
+app: menu do Omarchy, *Remove > Web App*.
 
 ## Energia: sem suspensão
 
