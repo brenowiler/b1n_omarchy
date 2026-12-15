@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pós-instalação do Omarchy: temas Europa e Hakr, Claude Desktop, apps, sem suspensão e tiling opcional.
+# Pós-instalação do Omarchy: temas Hakr e Europa, Claude Desktop, apps, sem suspensão e tiling opcional.
 #
 #   bash <(curl -fsSL https://raw.githubusercontent.com/brenowiler/b1n_omarchy/main/pos-instalacao.sh)
 #
@@ -12,9 +12,9 @@
 #   --tiling      volta ao tiling padrão do Omarchy (dwindle)
 #   --manter      não mexe no layout, só instala o tema
 #   --sem-tema    não reinstala os temas
-#   --hakr        aplica o tema Hakr (Gruvbox escuro, papéis de parede 6K
-#                 com animação de abertura) no lugar do Europa
-#   --europa      aplica o Europa (padrão)
+#   --hakr        aplica o tema Hakr (padrão: Gruvbox escuro, papéis de
+#                 parede 6K com animação de abertura)
+#   --europa      aplica o Europa (grafite, destaque branco-gelo) no lugar do Hakr
 #
 # Temas: os dois são instalados (trocar: Super+Ctrl+Shift+Espaço); o
 # escolhido é aplicado por último e fica ativo.
@@ -87,7 +87,7 @@ ask() {
     printf '%s' "${reply:-$default}"
 }
 
-LAYOUT="" THEME=1 THEME_NAME=europa CLAUDE="" APPS="" BORDER=1 SLEEP=0 SEFAZ=1
+LAYOUT="" THEME=1 THEME_NAME=hakr CLAUDE="" APPS="" BORDER=1 SLEEP=0 SEFAZ=1
 for arg in "$@"; do
     case $arg in
         --tudo)                 LAYOUT=${LAYOUT:-floating} CLAUDE=${CLAUDE:-1} APPS=${APPS:-1} ;;
@@ -138,10 +138,10 @@ install_theme() {
     fi
 }
 if (( THEME )); then
-    step "Temas: Europa e Hakr (ativo: ${THEME_DESC[$THEME_NAME]})"
+    step "Temas: Hakr e Europa (ativo: ${THEME_DESC[$THEME_NAME]})"
     # omarchy-theme-install reclona (atualiza) e aplica com omarchy-theme-set;
     # o tema escolhido vai por último e fica aplicado
-    for t in europa hakr; do
+    for t in hakr europa; do
         [[ $t == "$THEME_NAME" ]] || install_theme "$t"
     done
     install_theme "$THEME_NAME"
