@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pós-instalação do Omarchy: tema Europa, Claude Desktop, apps, sem suspensão e tiling opcional.
+# Pós-instalação do Omarchy: temas Europa e Hakr, Claude Desktop, apps, sem suspensão e tiling opcional.
 #
 #   bash <(curl -fsSL https://raw.githubusercontent.com/brenowiler/b1n_omarchy/main/pos-instalacao.sh)
 #
@@ -11,7 +11,13 @@
 #   --flutuante   desliga o tiling: todas as áreas de trabalho com janelas flutuantes
 #   --tiling      volta ao tiling padrão do Omarchy (dwindle)
 #   --manter      não mexe no layout, só instala o tema
-#   --sem-tema    não reinstala o tema
+#   --sem-tema    não reinstala os temas
+#   --hakr        aplica o tema Hakr (Gruvbox escuro, papéis de parede 6K
+#                 com animação de abertura) no lugar do Europa
+#   --europa      aplica o Europa (padrão)
+#
+# Temas: os dois são instalados (trocar: Super+Ctrl+Shift+Espaço); o
+# escolhido é aplicado por último e fica ativo.
 #   --claude      instala o Claude Desktop sem perguntar
 #   --sem-claude  não instala o Claude Desktop
 #   --apps        instala os apps abaixo sem perguntar
@@ -48,8 +54,20 @@
 # (tiling → flutuante → rolagem).
 set -euo pipefail
 
-THEME_URL="https://github.com/donnes/omarchy-europa-theme.git"
-THEME_NAME="europa"
+# nome (o do omarchy-theme-install) → repositório
+declare -A THEME_URLS=(
+    [europa]="https://github.com/donnes/omarchy-europa-theme.git"
+    [hakr]="https://github.com/bjarneo/omarchy-hakr-theme.git"
+)
+# descrição e cor da borda discreta (o texto de cada tema a 35%)
+declare -A THEME_DESC=(
+    [europa]="Europa (grafite, destaque branco-gelo)"
+    [hakr]="Hakr (Gruvbox escuro, papéis de parede 6K com animação)"
+)
+declare -A THEME_BORDER=(
+    [europa]="rgba(e1ebf759)"
+    [hakr]="rgba(d4be9859)"
+)
 
 c_ok=$'\e[32m' c_warn=$'\e[33m' c_err=$'\e[31m' c_dim=$'\e[2m' c_off=$'\e[0m'
 step() { printf '\n\e[1m==> %s\e[0m\n' "$*"; }
@@ -69,7 +87,7 @@ ask() {
     printf '%s' "${reply:-$default}"
 }
 
-LAYOUT="" THEME=1 CLAUDE="" APPS="" BORDER=1 SLEEP=0 SEFAZ=1
+LAYOUT="" THEME=1 THEME_NAME=europa CLAUDE="" APPS="" BORDER=1 SLEEP=0 SEFAZ=1
 for arg in "$@"; do
     case $arg in
         --tudo)                 LAYOUT=${LAYOUT:-floating} CLAUDE=${CLAUDE:-1} APPS=${APPS:-1} ;;
@@ -77,6 +95,8 @@ for arg in "$@"; do
         --tiling)               LAYOUT=dwindle ;;
         --manter)               LAYOUT=keep ;;
         --sem-tema)             THEME=0 ;;
+        --hakr)                 THEME_NAME=hakr ;;
+        --europa)               THEME_NAME=europa ;;
         --borda-original)       BORDER=0 ;;
         --com-suspensao)        SLEEP=1 ;;
         --claude)               CLAUDE=1 ;;
@@ -85,7 +105,7 @@ for arg in "$@"; do
         --sem-apps)             APPS=0 ;;
         --sem-sefaz)            SEFAZ=0 ;;
         -h|--help)
-            echo "uso: pos-instalacao.sh [--tudo] [--flutuante | --tiling | --manter] [--sem-tema] [--claude | --sem-claude] [--apps | --sem-apps] [--sem-sefaz] [--borda-original] [--com-suspensao]"
+            echo "uso: pos-instalacao.sh [--tudo] [--flutuante | --tiling | --manter] [--sem-tema] [--europa | --hakr] [--claude | --sem-claude] [--apps | --sem-apps] [--sem-sefaz] [--borda-original] [--com-suspensao]"
             exit 0 ;;
         *) die "opção desconhecida: $arg (use --help)" ;;
     esac
@@ -108,14 +128,26 @@ IN_SESSION=0
 [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] && have hyprctl && IN_SESSION=1
 
 # ---------------------------------------------------------------------- tema
-if (( THEME )); then
-    step "Tema Europa (grafite, destaque branco-gelo)"
-    printf '  %s%s%s\n' "$c_dim" "$THEME_URL" "$c_off"
-    # omarchy-theme-install reclona (atualiza) e aplica com omarchy-theme-set
-    if omarchy-theme-install "$THEME_URL"; then
-        ok "tema '$THEME_NAME' instalado e aplicado"
+install_theme() {
+    local t=$1
+    printf '  %s%s%s\n' "$c_dim" "${THEME_URLS[$t]}" "$c_off"
+    if omarchy-theme-install "${THEME_URLS[$t]}"; then
+        ok "tema '$t' instalado"
     else
-        die "falha ao instalar o tema (veja a mensagem acima; conexão com o GitHub?)"
+        die "falha ao instalar o tema '$t' (veja a mensagem acima; conexão com o GitHub?)"
+    fi
+}
+if (( THEME )); then
+    step "Temas: Europa e Hakr (ativo: ${THEME_DESC[$THEME_NAME]})"
+    # omarchy-theme-install reclona (atualiza) e aplica com omarchy-theme-set;
+    # o tema escolhido vai por último e fica aplicado
+    for t in europa hakr; do
+        [[ $t == "$THEME_NAME" ]] || install_theme "$t"
+    done
+    install_theme "$THEME_NAME"
+    ok "tema '$THEME_NAME' aplicado · trocar: Super + Ctrl + Shift + Espaço"
+    if [[ $THEME_NAME == hakr ]]; then
+        ok "Hakr: próxima cena com omarchy-theme-bg-next (as animações precisam das animações do Hyprland ligadas)"
     fi
 fi
 
@@ -124,9 +156,14 @@ fi
 # (o Omarchy não carrega Lua de tema instalado): a borda da janela em foco sai
 # na cor de destaque cheia. O bloco abaixo, em ~/.config/hypr/looknfeel.lua
 # (carregado depois do tema e preservado pelas atualizações), deixa a borda no
-# branco-gelo do Europa a 35%. Fica entre marcas para poder ser
-# trocado ou removido sem tocar no resto do arquivo.
-BORDER_COLOR="rgba(e1ebf759)"
+# texto do tema ativo a 35% (branco-gelo no Europa, bege no Hakr). Fica
+# entre marcas para poder ser trocado ou removido sem tocar no resto do arquivo.
+# Com --sem-tema, vale a cor do tema que está aplicado.
+if (( ! THEME )) && have omarchy-theme-current; then
+    cur=$(omarchy-theme-current 2>/dev/null | tr '[:upper:] ' '[:lower:]-' || true)
+    [[ -n ${THEME_BORDER[$cur]:-} ]] && THEME_NAME=$cur
+fi
+BORDER_COLOR="${THEME_BORDER[$THEME_NAME]}"
 LOOKNFEEL="$HOME/.config/hypr/looknfeel.lua"
 MARK_BEGIN="-- >>> b1n_omarchy: borda da janela em foco"
 MARK_END="-- <<< b1n_omarchy: borda da janela em foco"

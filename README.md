@@ -6,11 +6,11 @@ dá para rodar de novo sem medo.
 
 | Parte | O que faz |
 |---|---|
-| **Tema** | instala e aplica o [Europa](https://github.com/donnes/omarchy-europa-theme) (grafite com destaque branco-gelo, painéis translúcidos) |
+| **Temas** | instala o [Europa](https://github.com/donnes/omarchy-europa-theme) (grafite com destaque branco-gelo, painéis translúcidos), aplicado por padrão, e o [Hakr](https://github.com/bjarneo/omarchy-hakr-theme) (Gruvbox escuro, sete papéis de parede 6K com animação de abertura). Os dois ficam no seletor de temas |
 | **Claude Desktop** | app oficial da Anthropic (pacote `claude-desktop`, pelo instalador do Omarchy) |
 | **Apps** | qBittorrent, Firefox, DBeaver, Wireshark e Telegram (repositório oficial); VS Code e Teams (cliente `teams-for-linux`) do AUR; Chrome Remote Desktop como web app (acesso remoto); **WhatsApp Trabalho**, um segundo WhatsApp com conta separada; **Outlook e Teams** (Microsoft 365) da Teknisa e da Sodexo, cada empresa com o próprio login |
 | **Monitor SEFAZ** | plugin da barra com a disponibilidade dos webservices de NF-e, NFC-e, CT-e, MDF-e, NFS-e e outros documentos por estado ([omarchy-monitor-sefaz](https://github.com/brenowiler/omarchy-monitor-sefaz)). Instalado por padrão; se já estiver, só é atualizado |
-| **Borda discreta** | a borda da janela em foco fica no branco-gelo do tema a 35%, em vez da cor cheia |
+| **Borda discreta** | a borda da janela em foco fica na cor do texto do tema a 35% (branco-gelo no Europa, bege no Hakr), em vez da cor cheia |
 | **Colar digitando** | `Super + Shift + V` digita o que está copiado, para apps que não aceitam colar |
 | **Sem suspensão** | o computador nunca suspende nem hiberna (nem ao fechar a tampa); o bloqueio por inatividade continua; perfil de energia *desempenho* na tomada |
 | **Sem tiling** | todas as janelas abrem flutuando, em cascata, com barra de título e botões de **minimizar, maximizar e fechar** |
@@ -47,7 +47,9 @@ Ou escolha direto com as opções:
 | `--flutuante` | desliga o tiling em todas as áreas de trabalho |
 | `--tiling` | volta ao tiling padrão do Omarchy |
 | `--manter` | não mexe no layout |
-| `--sem-tema` | não reinstala o tema |
+| `--sem-tema` | não reinstala os temas |
+| `--hakr` | aplica o Hakr no lugar do Europa (os dois continuam instalados) |
+| `--europa` | aplica o Europa *(padrão)* |
 | `--claude` / `--sem-claude` | instala / pula o Claude Desktop |
 | `--apps` / `--sem-apps` | instala / pula os apps |
 | `--sem-sefaz` | não instala o Monitor SEFAZ |
@@ -139,19 +141,34 @@ Religar o tiling em tudo: `omarchy-hyprland-workspace-layout-default dwindle`
 
 Chrome e outros navegadores Chromium não ganham a barra: eles desenham os próprios botões.
 
-## Sobre o tema
+## Sobre os temas
 
-O script instala o Europa pelo `omarchy-theme-install`, o jeito padrão do Omarchy: vêm as cores,
-a barra, os menus translúcidos e os papéis de parede. O `hyprland.lua` do tema (cantos
-arredondados de 14 px, sombras e espaçamentos maiores) não é carregado, porque o Omarchy não
-executa Lua de temas instalados; as janelas ficam com cantos retos. Para o visual completo,
-veja o [README do Europa](https://github.com/donnes/omarchy-europa-theme#install).
+O script instala os dois temas pelo `omarchy-theme-install`, o jeito padrão do Omarchy: vêm as
+cores, a barra, os menus e os papéis de parede. O escolhido (Europa, ou Hakr com `--hakr`) é
+instalado por último e fica aplicado; o outro fica no seletor (`Super + Ctrl + Shift + Espaço`).
+
+- **Europa:** o `hyprland.lua` do tema (cantos arredondados de 14 px, sombras e espaçamentos
+  maiores) não é carregado, porque o Omarchy não executa Lua de temas instalados; as janelas
+  ficam com cantos retos. Para o visual completo, veja o
+  [README do Europa](https://github.com/donnes/omarchy-europa-theme#install).
+- **Hakr:** paleta Gruvbox escura com sete cenas. Para passar à próxima cena:
+  `omarchy-theme-bg-next`. Cada cena abre com uma animação curta; se ela não aparecer, ligue com
+  `omarchy-theme-bg-intro enable` (as animações do Hyprland também precisam estar ligadas). Os
+  papéis de parede são grandes (6K, com vídeos 4K), então o download demora mais que o do Europa.
+
+Aplicar o Hakr depois, sem reinstalar o resto:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/brenowiler/b1n_omarchy/main/pos-instalacao.sh) --hakr --sem-claude --sem-apps --manter
+```
 
 ## Borda da janela em foco
 
 Fica em `~/.config/hypr/looknfeel.lua`, entre as linhas `-- >>> b1n_omarchy` e `-- <<< b1n_omarchy`,
-e vale para qualquer tema. Para mudar a intensidade, troque os dois últimos dígitos de
-`rgba(e1ebf759)` nas duas linhas (`33` sutil, `80` forte) e rode `hyprctl reload`.
+e segue o tema aplicado pelo script (`rgba(e1ebf759)` no Europa, `rgba(d4be9859)` no Hakr). Se
+você trocar de tema pelo seletor, a borda continua na cor anterior: rode o script de novo com
+`--sem-tema` para ela acompanhar o tema ativo. Para mudar a intensidade, troque os dois últimos dígitos
+nas duas linhas (`33` sutil, `80` forte) e rode `hyprctl reload`.
 
 ## Observações
 
