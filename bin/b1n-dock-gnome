@@ -170,6 +170,40 @@ DEPOIS = '''    // b1n: foca sem mover a seta do mouse até a janela
       if not ok then error(err) end
     end`)'''
 d = troca(d, ANTES, DEPOIS, "foco sem mover a seta", essencial=False)
+
+# Restaurar uma janela minimizada também a move para a área atual, e o
+# Hyprland leva a seta junto. A seta fica parada durante todo o "trazer de
+# volta" e é liberada um instante depois (respeitando um no_warps do usuário).
+SEGURA = '''  // >>> b1n: seta parada ao trazer janelas pela dock
+  function b1nHoldCursor() {
+    Hyprland.dispatch(`function()
+      if b1n_dock_warp == nil then b1n_dock_warp = hl.get_config("cursor.no_warps") and true or false end
+      hl.config({ cursor = { no_warps = true } })
+    end`)
+    b1nCursorTimer.restart()
+  }
+
+  function b1nReleaseCursor() {
+    Hyprland.dispatch(`function()
+      if b1n_dock_warp ~= nil then
+        hl.config({ cursor = { no_warps = b1n_dock_warp } })
+        b1n_dock_warp = nil
+      end
+    end`)
+  }
+
+  Timer {
+    id: b1nCursorTimer
+    interval: 500
+    repeat: false
+    onTriggered: root.b1nReleaseCursor()
+  }
+  // <<< b1n
+
+  function bringForward(window) {
+    root.b1nHoldCursor()
+'''
+d = troca(d, "  function bringForward(window) {\n", SEGURA, "seta parada ao restaurar", essencial=False)
 ANTES = '''    var workspaceId = monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : -1
     var mode = root.appLibrary ? root.appLibrary.dockClickMode(item.key) : ""'''
 DEPOIS = '''    var workspaceId = monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : -1
