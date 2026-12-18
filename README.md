@@ -6,7 +6,7 @@ dá para rodar de novo sem medo.
 
 | Parte | O que faz |
 |---|---|
-| **Temas** | instala o [Hakr](https://github.com/bjarneo/omarchy-hakr-theme) (Gruvbox escuro, sete papéis de parede 6K com animação de abertura), aplicado por padrão, e o [Europa](https://github.com/donnes/omarchy-europa-theme) (grafite com destaque branco-gelo, painéis translúcidos). Os dois ficam no seletor de temas |
+| **Temas** | instala o [Europa](https://github.com/donnes/omarchy-europa-theme) (grafite com destaque branco-gelo, painéis translúcidos), aplicado por padrão, e o [Hakr](https://github.com/bjarneo/omarchy-hakr-theme) (Gruvbox escuro, sete papéis de parede 6K com animação de abertura). Os dois ficam no seletor de temas |
 | **Claude Desktop** | app oficial da Anthropic (pacote `claude-desktop`, pelo instalador do Omarchy) |
 | **Apps** | qBittorrent, Firefox, DBeaver, Wireshark e Telegram (repositório oficial); VS Code e Teams (cliente `teams-for-linux`) do AUR; Chrome Remote Desktop como web app (acesso remoto); **WhatsApp Trabalho**, um segundo WhatsApp com conta separada; **Outlook e Teams** (Microsoft 365) da Teknisa e da Sodexo, cada empresa com o próprio login |
 | **Monitor SEFAZ** | plugin da barra com a disponibilidade dos webservices de NF-e, NFC-e, CT-e, MDF-e, NFS-e e outros documentos por estado ([omarchy-monitor-sefaz](https://github.com/brenowiler/omarchy-monitor-sefaz)). Instalado por padrão; se já estiver, só é atualizado |
@@ -62,8 +62,8 @@ Ou escolha direto com as opções:
 | `--tiling` | volta ao tiling padrão do Omarchy |
 | `--manter` | não mexe no layout |
 | `--sem-tema` | não reinstala os temas |
-| `--hakr` | aplica o Hakr *(padrão)* |
-| `--europa` | aplica o Europa no lugar do Hakr (os dois continuam instalados) |
+| `--europa` | aplica o Europa *(padrão)* |
+| `--hakr` | aplica o Hakr no lugar do Europa (os dois continuam instalados) |
 | `--claude` / `--sem-claude` | instala / pula o Claude Desktop |
 | `--apps` / `--sem-apps` | instala / pula os apps |
 | `--sem-sefaz` | não instala o Monitor SEFAZ |
@@ -101,7 +101,10 @@ refaz a cópia a partir da dock nova depois de cada `omarchy-update`, então as 
 oficial continuam chegando. Se uma versão nova mudar a dock a ponto de o ajuste não encaixar, a
 cópia é removida sozinha e a dock oficial volta (com um aviso).
 
-Para voltar à dock oficial: `b1n-dock-gnome --remover` (ou rode o script com `--sem-dock-gnome`).
+Trazer uma janela pela dock não leva a seta do mouse até ela: a seta fica onde você clicou.
+
+Para saber qual dock está em uso: `b1n-dock-gnome --estado`. Para voltar à dock oficial:
+`b1n-dock-gnome --remover` (ou rode o script com `--sem-dock-gnome`).
 
 > **Segundo plano:** no Omarchy não há bandeja para segurar o WhatsApp/Discord/Outlook ao
 > fechar a janela. O jeito equivalente é **minimizar** (clique no ícone, `Super + H` ou −): o
@@ -189,7 +192,7 @@ Chrome e outros navegadores Chromium não ganham a barra: eles desenham os próp
 ## Sobre os temas
 
 O script instala os dois temas pelo `omarchy-theme-install`, o jeito padrão do Omarchy: vêm as
-cores, a barra, os menus e os papéis de parede. O escolhido (Hakr, ou Europa com `--europa`) é
+cores, a barra, os menus e os papéis de parede. O escolhido (Europa, ou Hakr com `--hakr`) é
 instalado por último e fica aplicado; o outro fica no seletor (`Super + Ctrl + Shift + Espaço`).
 
 - **Europa:** o `hyprland.lua` do tema (cantos arredondados de 14 px, sombras e espaçamentos

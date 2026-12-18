@@ -5,6 +5,7 @@
 # ~/.config/omarchy/plugins/$USER.dock (omarchy-plugin-clone) e ajusta a cópia:
 #   * clicar no ícone do app que está em foco minimiza as janelas dele nesta
 #     área de trabalho; clicar de novo traz todas de volta (como no GNOME);
+#   * trazer uma janela pela dock não leva mais a seta do mouse até ela;
 #   * contador de não lidas no ícone, lido do título "(3) WhatsApp";
 #   * ícones maiores e prateleira de vidro arredondada com contorno fino.
 #
@@ -14,6 +15,7 @@
 # nova, a cópia é removida e a dock oficial volta, sem quebrar nada.
 #
 # Uso: b1n-dock-gnome            aplica ou atualiza
+#      b1n-dock-gnome --estado   diz qual dock está em uso
 #      b1n-dock-gnome --remover  volta para a dock oficial
 set -uo pipefail
 
@@ -36,6 +38,18 @@ remover() {
     command -v omarchy-plugin-enable >/dev/null && omarchy-plugin-enable omarchy.dock >/dev/null 2>&1
     rm -rf -- "${DIR:?}"
 }
+
+if [[ ${1:-} == --estado ]]; then
+    if [[ -f $MARCA ]] && command -v omarchy-plugin-list >/dev/null &&
+        omarchy-plugin-list --json 2>/dev/null | jq -e --arg id "$ID" 'any(.[]; .id == $id and .enabled == true)' >/dev/null; then
+        echo "dock b1n ativa ($DIR, aplicada em $(cat "$MARCA"))"
+    elif [[ -f $MARCA ]]; then
+        echo "dock b1n instalada em $DIR, mas o Omarchy não a listou como ativa (rode b1n-dock-gnome de novo)"
+    else
+        echo "dock oficial do Omarchy (a dock b1n não está aplicada; rode b1n-dock-gnome)"
+    fi
+    exit 0
+fi
 
 if [[ ${1:-} == --remover ]]; then
     if [[ -d $DIR && ! -f $MARCA ]]; then
@@ -90,6 +104,21 @@ FUNCOES = '''  // >>> b1n: clique no app em foco minimiza; clicar de novo traz t
     return /^0x[0-9a-f]+$/i.test(address) ? address : ""
   }
 
+  // Em foco por qualquer um dos três sinais (o Wayland, o gerenciador de
+  // janelas do Quickshell e o Hyprland): um só às vezes chega atrasado.
+  function b1nIsActive(w) {
+    try { if (w.toplevel && w.toplevel.activated) return true } catch (e) {}
+    try {
+      if (ToplevelManager.activeToplevel && ToplevelManager.activeToplevel === w.toplevel) return true
+    } catch (e) {}
+    try {
+      var active = Hyprland.activeToplevel
+      var address = active ? root.b1nAddress(active) : ""
+      if (address && address === root.b1nAddress(w)) return true
+    } catch (e) {}
+    return false
+  }
+
   function b1nClick(item, workspaceId) {
     var here = [], minimized = [], focused = false
     for (var i = 0; i < item.windows.length; i++) {
@@ -97,7 +126,7 @@ FUNCOES = '''  // >>> b1n: clique no app em foco minimiza; clicar de novo traz t
       if (w.minimized) { minimized.push(w); continue }
       if (w.workspaceId !== workspaceId) continue
       here.push(w)
-      if (w.toplevel && w.toplevel.activated) focused = true
+      if (root.b1nIsActive(w)) focused = true
     }
     if (focused) {
       for (var k = 0; k < here.length; k++) {
@@ -128,6 +157,19 @@ FUNCOES = '''  // >>> b1n: clique no app em foco minimiza; clicar de novo traz t
 
   function activate(item) {'''
 d = troca(d, "  function activate(item) {", FUNCOES, "Dock.activate")
+d = troca(d, "import Quickshell.Hyprland\n", "import Quickshell.Hyprland\nimport Quickshell.Wayland\n", "import do Wayland")
+
+# Trazer a janela para a frente sem levar a seta do mouse até ela
+ANTES = '''    Hyprland.dispatch("hl.dsp.focus({ " + target + " })")'''
+DEPOIS = '''    // b1n: foca sem mover a seta do mouse até a janela
+    Hyprland.dispatch(`function()
+      local warp = not hl.get_config("cursor.no_warps")
+      if warp then hl.config({ cursor = { no_warps = true } }) end
+      local ok, err = pcall(hl.dispatch, hl.dsp.focus({ window = "address:${address}" }))
+      if warp then hl.config({ cursor = { no_warps = false } }) end
+      if not ok then error(err) end
+    end`)'''
+d = troca(d, ANTES, DEPOIS, "foco sem mover a seta", essencial=False)
 ANTES = '''    var workspaceId = monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : -1
     var mode = root.appLibrary ? root.appLibrary.dockClickMode(item.key) : ""'''
 DEPOIS = '''    var workspaceId = monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : -1

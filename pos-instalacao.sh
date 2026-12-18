@@ -13,9 +13,9 @@
 #   --tiling      volta ao tiling padrão do Omarchy (dwindle)
 #   --manter      não mexe no layout, só instala o tema
 #   --sem-tema    não reinstala os temas
-#   --hakr        aplica o tema Hakr (padrão: Gruvbox escuro, papéis de
-#                 parede 6K com animação de abertura)
-#   --europa      aplica o Europa (grafite, destaque branco-gelo) no lugar do Hakr
+#   --europa      aplica o Europa (padrão: grafite, destaque branco-gelo)
+#   --hakr        aplica o Hakr (Gruvbox escuro, papéis de parede 6K com
+#                 animação de abertura) no lugar do Europa
 #
 # Temas: os dois são instalados (trocar: Super+Ctrl+Shift+Espaço); o
 # escolhido é aplicado por último e fica ativo.
@@ -124,7 +124,7 @@ b1n_arquivo() { # caminho-no-repo destino modo
     rm -f "$tmp"
 }
 
-LAYOUT="" THEME=1 THEME_NAME=hakr CLAUDE="" APPS="" BORDER=1 SLEEP=0 SEFAZ=1
+LAYOUT="" THEME=1 THEME_NAME=europa CLAUDE="" APPS="" BORDER=1 SLEEP=0 SEFAZ=1
 DOCK_GNOME=1 NOTAS=1 FONTES=1 TECLADO=1
 for arg in "$@"; do
     case $arg in
