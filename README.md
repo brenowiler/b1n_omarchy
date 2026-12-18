@@ -14,6 +14,20 @@ dá para rodar de novo sem medo.
 | **Colar digitando** | `Super + Shift + V` digita o que está copiado, para apps que não aceitam colar |
 | **Sem suspensão** | o computador nunca suspende nem hiberna (nem ao fechar a tampa); o bloqueio por inatividade continua; perfil de energia *desempenho* na tomada |
 | **Sem tiling** | todas as janelas abrem flutuando, em cascata, com barra de título e botões de **minimizar, maximizar e fechar** |
+| **Dock do GNOME com cara de Mac** | clicar no ícone do app em foco **minimiza**, clicar de novo traz de volta; `Super + H` também minimiza; **não lidas** no ícone (WhatsApp, Discord…); dock embaixo, sempre visível, vidro arredondado e ícones maiores |
+| **Apps web melhores** | nos apps de login separado (WhatsApp Trabalho, Outlook e Teams), links para fora do site abrem no navegador já logado e notificações, microfone, câmera e área de transferência vêm liberados; corretor em português em todos |
+| **Notas adesivas** | [Sticky Notes](https://github.com/vixalien/sticky) (Flatpak): `Super + N` abre uma nota nova a qualquer momento, `Super + Alt + N` mostra todas |
+| **Fontes para documentos** | as da Microsoft (Arial, Times New Roman, Verdana…, `ttf-ms-fonts` do AUR), as compatíveis (Liberation, Carlito = Calibri, Caladea = Cambria) e as do Google mais comuns (Roboto, Open Sans, Lato, Montserrat, Noto) |
+| **Teclado ABNT2** | português do Brasil, com Ç (`~/.config/omarchy/keyboard-layouts`) |
+
+## Do zero: Omarchy + b1n_omarchy
+
+1. Baixe a ISO do Omarchy em [omarchy.org](https://omarchy.org) e grave num pendrive
+   (Balena Etcher, Ventoy ou `dd`).
+2. Dê boot pelo pendrive (Secure Boot desligado) e siga o instalador. No teclado, escolha
+   **Portuguese (Brazil)**; se escolher outro, o script troca para ABNT2 depois.
+3. Entre na sessão, conecte a internet (`Super + Ctrl + N` abre a rede) e rode a instalação
+   completa abaixo.
 
 ## Instalação completa
 
@@ -55,12 +69,43 @@ Ou escolha direto com as opções:
 | `--sem-sefaz` | não instala o Monitor SEFAZ |
 | `--borda-original` | volta a borda da janela em foco à cor do tema |
 | `--com-suspensao` | devolve a suspensão/hibernação padrão do Omarchy |
+| `--sem-dock-gnome` | deixa a dock do Omarchy como veio (e desfaz a dock b1n, se já estava) |
+| `--sem-notas` | não instala as notas adesivas |
+| `--sem-fontes` | não instala as fontes de documentos |
+| `--manter-teclado` | não troca o teclado para português |
 
 Exemplo, só os apps:
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/brenowiler/b1n_omarchy/main/pos-instalacao.sh) --apps --sem-tema --sem-claude --manter
 ```
+
+## Dock: minimizar como no GNOME
+
+O Omarchy 4 já guarda janelas minimizadas na dock (botão − da barra de título e `Super + M`).
+O que faltava era o clique do GNOME: aqui, **clicar no ícone do app que está em foco minimiza**
+as janelas dele nesta área de trabalho, e clicar de novo traz todas de volta. Num app que não
+está em foco, o clique continua trazendo a janela para a frente.
+
+| | |
+|---|---|
+| Clique no ícone do app em foco | minimiza (de novo: traz de volta) |
+| `Super + H` ou `Super + M` | minimiza a janela em foco |
+| Botão − da barra de título | minimiza |
+| Número vermelho no ícone | mensagens não lidas (lido do título da janela, ex.: “(3) WhatsApp”) |
+
+Como funciona: o script instala `~/.local/bin/b1n-dock-gnome`, que usa o mecanismo oficial de
+plugins do Omarchy (`omarchy-plugin-clone omarchy.dock`) e ajusta a cópia em
+`~/.config/omarchy/plugins/$USER.dock`. Um gancho em `~/.config/omarchy/hooks/post-update.d/`
+refaz a cópia a partir da dock nova depois de cada `omarchy-update`, então as melhorias da dock
+oficial continuam chegando. Se uma versão nova mudar a dock a ponto de o ajuste não encaixar, a
+cópia é removida sozinha e a dock oficial volta (com um aviso).
+
+Para voltar à dock oficial: `b1n-dock-gnome --remover` (ou rode o script com `--sem-dock-gnome`).
+
+> **Segundo plano:** no Omarchy não há bandeja para segurar o WhatsApp/Discord/Outlook ao
+> fechar a janela. O jeito equivalente é **minimizar** (clique no ícone, `Super + H` ou −): o
+> app continua aberto, com notificações e contador de não lidas, e volta com um clique.
 
 ## Dois WhatsApp (pessoal e trabalho)
 

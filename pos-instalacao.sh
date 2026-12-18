@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Pós-instalação do Omarchy: temas Hakr e Europa, Claude Desktop, apps, sem suspensão e tiling opcional.
+# Pós-instalação do Omarchy: temas Hakr e Europa, Claude Desktop, apps, sem suspensão e tiling opcional,
+# minimizar como no GNOME pela dock, notas adesivas, fontes de documentos e teclado ABNT2.
 #
 #   bash <(curl -fsSL https://raw.githubusercontent.com/brenowiler/b1n_omarchy/main/pos-instalacao.sh)
 #
@@ -28,6 +29,21 @@
 #   --com-suspensao   devolve a suspensão/hibernação padrão do Omarchy
 #                     (por padrão o script as desliga; o bloqueio por
 #                     inatividade continua de qualquer jeito)
+#   --sem-dock-gnome  deixa a dock do Omarchy como veio (sem minimizar pelo
+#                     clique, sem contador de não lidas e sem visual de Mac)
+#   --sem-notas       não instala as notas adesivas (Sticky Notes)
+#   --sem-fontes      não instala as fontes de documentos (Microsoft e Google)
+#   --manter-teclado  não troca o teclado para português (ABNT2)
+#
+# Dock (padrão): embaixo, sempre visível, vidro arredondado e ícones maiores,
+# como a do Mac. Clicar no ícone do app em foco minimiza, como no GNOME;
+# clicar de novo traz de volta. Minimizar também pelo − da barra de título,
+# Super+H ou Super+M. WhatsApp, Discord e afins mostram as não lidas no ícone.
+# É um clone da dock oficial (omarchy-plugin-clone), refeito sozinho depois
+# de cada omarchy-update.
+#
+# Notas adesivas: Sticky Notes (Flatpak). Super+N abre uma nota nova a
+# qualquer momento; Super+Alt+N mostra todas.
 #
 # Monitor SEFAZ: plugin da barra com a disponibilidade dos webservices de
 # NF-e, NFC-e, CT-e, MDF-e, NFS-e e outros documentos por estado
@@ -44,6 +60,9 @@
 #       WhatsApp do Omarchy (Super+Shift+Alt+G pessoal, Super+Shift+Alt+W trabalho);
 #       Outlook e Teams (Microsoft 365) de cada empresa em CONTAS_365, cada
 #       empresa com o próprio login.
+#       Nesses apps de login separado, links para fora do site abrem no
+#       navegador padrão (já logado) e notificações, microfone, câmera e área
+#       de transferência vêm liberados. Corretor em português em todos.
 #
 # Usa só os comandos do próprio Omarchy (4.x), então sobrevive às atualizações:
 #   omarchy-theme-install                   clona o tema em ~/.config/omarchy/themes e aplica
@@ -87,7 +106,26 @@ ask() {
     printf '%s' "${reply:-$default}"
 }
 
+# Arquivos auxiliares do repositório (bin/, lib/): da pasta do script, se ele
+# foi baixado com git clone; senão, do GitHub.
+RAW="https://raw.githubusercontent.com/brenowiler/b1n_omarchy/main"
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || true)
+b1n_arquivo() { # caminho-no-repo destino modo
+    local rel=$1 dest=$2 modo=$3 tmp
+    mkdir -p "$(dirname "$dest")"
+    tmp=$(mktemp)
+    if [[ -n $SCRIPT_DIR && -f $SCRIPT_DIR/$rel ]]; then
+        cp "$SCRIPT_DIR/$rel" "$tmp"
+    elif ! curl -fsSL --max-time 30 -o "$tmp" "$RAW/$rel"; then
+        rm -f "$tmp"
+        return 1
+    fi
+    install -m "$modo" "$tmp" "$dest"
+    rm -f "$tmp"
+}
+
 LAYOUT="" THEME=1 THEME_NAME=hakr CLAUDE="" APPS="" BORDER=1 SLEEP=0 SEFAZ=1
+DOCK_GNOME=1 NOTAS=1 FONTES=1 TECLADO=1
 for arg in "$@"; do
     case $arg in
         --tudo)                 LAYOUT=${LAYOUT:-floating} CLAUDE=${CLAUDE:-1} APPS=${APPS:-1} ;;
@@ -104,8 +142,12 @@ for arg in "$@"; do
         --apps)                 APPS=1 ;;
         --sem-apps)             APPS=0 ;;
         --sem-sefaz)            SEFAZ=0 ;;
+        --sem-dock-gnome)       DOCK_GNOME=0 ;;
+        --sem-notas)            NOTAS=0 ;;
+        --sem-fontes)           FONTES=0 ;;
+        --manter-teclado)       TECLADO=0 ;;
         -h|--help)
-            echo "uso: pos-instalacao.sh [--tudo] [--flutuante | --tiling | --manter] [--sem-tema] [--europa | --hakr] [--claude | --sem-claude] [--apps | --sem-apps] [--sem-sefaz] [--borda-original] [--com-suspensao]"
+            echo "uso: pos-instalacao.sh [--tudo] [--flutuante | --tiling | --manter] [--sem-tema] [--europa | --hakr] [--claude | --sem-claude] [--apps | --sem-apps] [--sem-sefaz] [--borda-original] [--com-suspensao] [--sem-dock-gnome] [--sem-notas] [--sem-fontes] [--manter-teclado]"
             exit 0 ;;
         *) die "opção desconhecida: $arg (use --help)" ;;
     esac
@@ -217,6 +259,106 @@ fi
 
 if (( IN_SESSION )); then hyprctl reload >/dev/null 2>&1 || true; fi
 
+# ------------------------------------------------------------------- teclado
+# Português do Brasil (ABNT2, com Ç). O Omarchy lê o layout escolhido em
+# ~/.config/omarchy/keyboard-layouts (o mesmo arquivo do omarchy-setup-keyboard)
+# e, sem ele, o da instalação. Para ter mais de um layout depois, use
+# omarchy-setup-keyboard.
+if (( TECLADO )); then
+    step "Teclado português (ABNT2)"
+    KB_FILE="$HOME/.config/omarchy/keyboard-layouts"
+    atual=""
+    if [[ -f $KB_FILE ]]; then
+        atual=$(sed -n 's/^XKBLAYOUT=//p' "$KB_FILE" | tr -d '"')
+    elif [[ -f /etc/vconsole.conf ]]; then
+        atual=$(sed -n 's/^XKBLAYOUT=//p' /etc/vconsole.conf | tr -d '"')
+    fi
+    if [[ ${atual%%,*} == br ]]; then
+        ok "já está em português ($atual)"
+    else
+        mkdir -p "$(dirname "$KB_FILE")"
+        printf 'XKBLAYOUT=br\nXKBVARIANT=\n' >"$KB_FILE"
+        ok "teclado: português (ABNT2)${atual:+, no lugar de $atual} · outros layouts: omarchy-setup-keyboard"
+        if (( IN_SESSION )); then hyprctl reload >/dev/null 2>&1 || true; fi
+    fi
+fi
+
+# -------------------------------------------------------------------- fontes
+# Fontes que documentos do Office e PDFs costumam pedir, para não saírem com
+# letra trocada: as da Microsoft (Arial, Times New Roman, Verdana… do AUR) e
+# as métricas compatíveis (Liberation = Arial/Times/Courier, Carlito = Calibri,
+# Caladea = Cambria), mais as do Google mais comuns.
+if (( FONTES )); then
+    step "Fontes para documentos (Microsoft e Google)"
+    FONTES_REPO=(ttf-liberation ttf-carlito ttf-caladea noto-fonts noto-fonts-emoji
+                 ttf-roboto ttf-opensans ttf-lato ttf-montserrat)
+    faltam=()
+    for pkg in "${FONTES_REPO[@]}"; do pacman -Q "$pkg" >/dev/null 2>&1 || faltam+=("$pkg"); done
+    if (( ${#faltam[@]} )); then
+        echo "  ${faltam[*]} (pede a senha do sudo)…"
+        if have omarchy-pkg-add; then
+            omarchy-pkg-add "${faltam[@]}" || true
+        else
+            sudo pacman -S --needed --noconfirm "${faltam[@]}" || true
+        fi
+    fi
+    if ! pacman -Q ttf-ms-fonts >/dev/null 2>&1; then
+        echo "  AUR: ttf-ms-fonts (Arial, Times New Roman, Verdana, Georgia…)…"
+        if have omarchy-pkg-aur-add; then
+            omarchy-pkg-aur-add ttf-ms-fonts || true
+        elif have yay; then
+            yay -S --needed --noconfirm ttf-ms-fonts || true
+        fi
+    fi
+    nao=()
+    for pkg in "${FONTES_REPO[@]}" ttf-ms-fonts; do pacman -Q "$pkg" >/dev/null 2>&1 || nao+=("$pkg"); done
+    if (( ${#nao[@]} )); then
+        warn "não instalou: ${nao[*]} (o resto continua)"
+    else
+        ok "fontes instaladas"
+    fi
+fi
+
+# --------------------------------------------------------------------- notas
+# Sticky Notes (Flatpak): notas adesivas soltas na tela, várias ao mesmo tempo.
+# Super+N abre uma nota nova (com o app aberto ou fechado); Super+Alt+N mostra
+# todas. As notas flutuam mesmo numa área de trabalho em tiling.
+NOTAS_BEGIN="-- >>> b1n_omarchy: notas adesivas"
+NOTAS_END="-- <<< b1n_omarchy: notas adesivas"
+STICKY=com.vixalien.sticky
+if (( NOTAS )); then
+    step "Notas adesivas (Sticky Notes)"
+    if ! have flatpak; then
+        echo "  instalando o Flatpak (pede a senha do sudo)…"
+        if have omarchy-pkg-add; then omarchy-pkg-add flatpak || true
+        else sudo pacman -S --needed --noconfirm flatpak || true; fi
+    fi
+    if have flatpak; then
+        if ! flatpak info "$STICKY" >/dev/null 2>&1; then
+            flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
+            flatpak install --user -y --noninteractive flathub "$STICKY" || true
+        fi
+    fi
+    if have flatpak && flatpak info "$STICKY" >/dev/null 2>&1; then
+        if b1n_arquivo bin/b1n-nota "$HOME/.local/bin/b1n-nota" 0755; then
+            sed -i "/^$NOTAS_BEGIN\$/,/^$NOTAS_END\$/d" "$BINDINGS"
+            cat >> "$BINDINGS" <<NOTAS
+$NOTAS_BEGIN
+o.bind("SUPER + N", "Nota adesiva nova", "$HOME/.local/bin/b1n-nota")
+o.bind("SUPER + ALT + N", "Todas as notas adesivas", "$HOME/.local/bin/b1n-nota todas")
+o.window("^com\\\\.vixalien\\\\.sticky\$", { tag = "+floating-window" })
+$NOTAS_END
+NOTAS
+            ok "Sticky Notes · Super + N nota nova · Super + Alt + N todas"
+            if (( IN_SESSION )); then hyprctl reload >/dev/null 2>&1 || true; fi
+        else
+            warn "Sticky Notes instalado, mas não baixou o b1n-nota (sem atalhos)"
+        fi
+    else
+        warn "Sticky Notes não instalou (veja a mensagem acima)"
+    fi
+fi
+
 # ------------------------------------------------------------ Claude Desktop
 # App oficial da Anthropic para Linux (beta). No Arch ele vem do pacote
 # claude-desktop, que reempacota o .deb oficial de downloads.claude.ai.
@@ -297,10 +439,82 @@ icone_com_selo() { # origem destino selo
 # Web app com dados próprios do navegador (login separado, o jeito que o
 # manual do Omarchy indica) e um perfil com nome, que dá à janela uma classe
 # própria: dock e barra de título distinguem os apps iguais.
+# Regras de cada site para o lançador (bin/b1n-webapp → lib/webapp_launcher.py):
+# hosts que ficam no app (o resto abre no navegador padrão) e permissões
+# liberadas por origem.
+P_BASE="notifications,clipboardReadWrite,clipboardSanitizedWrite"
+P_VOZ="$P_BASE,audioCapture,videoCapture"
+regras_de() { # url → REGRAS=(...)
+    case $1 in
+        *web.whatsapp.com*)
+            REGRAS=(--manter web.whatsapp.com --origem https://web.whatsapp.com --permitir "$P_VOZ") ;;
+        *outlook.*)
+            REGRAS=(--manter outlook.office.com,outlook.office365.com,outlook.cloud.microsoft,outlook.live.com
+                    --origem https://outlook.office.com --permitir "$P_BASE"
+                    --origem https://outlook.cloud.microsoft --permitir "$P_BASE") ;;
+        *teams.*)
+            REGRAS=(--manter teams.cloud.microsoft,teams.microsoft.com,teams.live.com
+                    --origem https://teams.cloud.microsoft --permitir "$P_VOZ"
+                    --origem https://teams.microsoft.com --permitir "$P_VOZ") ;;
+        *)
+            REGRAS=() ;;
+    esac
+}
+
+# Comando que abre o app de login separado (vai no Exec= e nos atalhos)
+webapp_exec() { # url pasta-de-dados perfil
+    regras_de "$1"
+    if [[ -x $HOME/.local/bin/b1n-webapp ]]; then
+        printf '%s ' "$HOME/.local/bin/b1n-webapp" "${REGRAS[@]}" -- "$1" "--user-data-dir=$2" "--profile-directory=$3"
+    else
+        printf '%s ' omarchy-launch-webapp "$1" "--user-data-dir=$2" "--profile-directory=$3"
+    fi
+}
+
+# Corretor em português e idiomas preferidos num perfil do Chrome/Chromium.
+# Só mexe com o navegador daquele perfil fechado (aberto, ele regrava o arquivo).
+chrome_ptbr() { # pasta-de-dados perfil
+    local dados=$1 perfil=$2
+    pgrep -f -- "--user-data-dir=$dados( |$)" >/dev/null 2>&1 && return 1
+    mkdir -p "$dados/$perfil"
+    python3 -I - "$dados/$perfil/Preferences" <<'PREFS'
+import json, sys
+caminho = sys.argv[1]
+try:
+    with open(caminho) as f:
+        prefs = json.load(f)
+except (OSError, ValueError):
+    prefs = {}
+def pega(d, k):
+    v = d.get(k)
+    if not isinstance(v, dict):
+        v = d[k] = {}
+    return v
+sc = pega(prefs, "spellcheck")
+sc["dictionaries"] = ["pt-BR"]
+sc["use_spelling_service"] = False
+pega(prefs, "browser")["enable_spellchecking"] = True
+intl = pega(prefs, "intl")
+intl["accept_languages"] = "pt-BR,pt,en-US,en"
+intl["selected_languages"] = "pt-BR,pt,en-US,en"
+with open(caminho + ".b1n", "w") as f:
+    json.dump(prefs, f)
+import os
+os.replace(caminho + ".b1n", caminho)
+PREFS
+}
+
 webapp_conta() { # nome url icone(caminho, URL ou nome) pasta-de-dados perfil selo
     local nome=$1 url=$2 icone=$3 dados=$4 perfil=$5 selo=$6
-    local desktop="$HOME/.local/share/applications/$nome.desktop" tmp origem="" classe
-    [[ -f $desktop ]] && return 0
+    local desktop="$HOME/.local/share/applications/$nome.desktop" tmp origem="" classe comando
+    comando=$(webapp_exec "$url" "$dados" "$perfil")
+    comando=${comando% }
+    chrome_ptbr "$dados" "$perfil" || true
+    if [[ -f $desktop ]]; then
+        # já existe: só atualiza o comando (lançador com links e permissões)
+        sed -i "s|^Exec=.*|Exec=$comando|" "$desktop"
+        return 0
+    fi
     have omarchy-webapp-install || return 1
     echo "  Web app: $nome…"
     mkdir -p "$dados"
@@ -317,12 +531,12 @@ webapp_conta() { # nome url icone(caminho, URL ou nome) pasta-de-dados perfil se
     if [[ -n $origem ]] && icone_com_selo "$origem" "$tmp/icone.png" "$selo"; then
         icone="$tmp/icone.png"
     fi
-    if omarchy-webapp-install "$nome" "$url" "$icone" \
-        "omarchy-launch-webapp $url --user-data-dir=$dados --profile-directory=$perfil" >/dev/null 2>&1; then
+    if omarchy-webapp-install "$nome" "$url" "$icone" "$comando" >/dev/null 2>&1; then
         classe=$(omarchy-webapp-window-class "$url" 2>/dev/null || true)
         if [[ -n $classe ]]; then
             sed -i "s|^StartupWMClass=.*|StartupWMClass=${classe%-Default}-$perfil|" "$desktop"
         fi
+        if [[ -f $desktop ]]; then sed -i "s|^Exec=.*|Exec=$comando|" "$desktop"; fi
         rm -rf "$tmp"
         return 0
     fi
@@ -342,6 +556,15 @@ fi
 
 if (( APPS )); then
     failed=()
+
+    # lançador dos apps web de login separado
+    if have python3 &&
+        b1n_arquivo lib/webapp_launcher.py "$HOME/.local/share/b1n_omarchy/webapp-launcher.py" 0644 &&
+        b1n_arquivo bin/b1n-webapp "$HOME/.local/bin/b1n-webapp" 0755; then
+        ok "lançador dos apps web: links no navegador, permissões liberadas"
+    else
+        warn "sem o lançador dos apps web (falta python3 ou não baixou): abrem do jeito padrão"
+    fi
 
     missing=()
     for pkg in "${REPO_APPS[@]}"; do installed "$pkg" || missing+=("$pkg"); done
@@ -414,6 +637,20 @@ if (( APPS )); then
             failed+=("Teams $conta (web app)")
     done
 
+    # Corretor em português também no navegador principal, onde rodam os apps
+    # web do Omarchy (WhatsApp, Discord…). Só com o navegador fechado.
+    ptbr_ok=0 ptbr_aberto=0
+    for nav in google-chrome chromium; do
+        [[ -d $HOME/.config/$nav/Default ]] || continue
+        if pgrep -x "${nav/google-/}" >/dev/null 2>&1; then
+            ptbr_aberto=1
+        elif chrome_ptbr "$HOME/.config/$nav" Default; then
+            ptbr_ok=1
+        fi
+    done
+    (( ptbr_ok )) && ok "corretor em português no navegador"
+    (( ptbr_aberto )) && warn "navegador aberto: feche e rode de novo para ligar o corretor em português nele"
+
     # Wireshark: capturar tráfego sem sudo exige o grupo wireshark
     if installed wireshark-qt && ! id -nG 2>/dev/null | grep -qw wireshark; then
         if sudo usermod -aG wireshark "$USER"; then
@@ -440,7 +677,7 @@ if [[ -f "$HOME/.local/share/applications/WhatsApp Trabalho.desktop" ]]; then
     cat >> "$BINDINGS" <<WHATS
 $WA_BEGIN
 o.rebind("SUPER + SHIFT + ALT + G", "WhatsApp", "omarchy-launch-or-focus chrome-web.whatsapp.com__-Default -- omarchy-launch-webapp https://web.whatsapp.com/")
-o.bind("SUPER + SHIFT + ALT + W", "WhatsApp Trabalho", "omarchy-launch-or-focus chrome-web.whatsapp.com__-Trabalho -- omarchy-launch-webapp https://web.whatsapp.com/ --user-data-dir=$HOME/.local/share/b1n_omarchy/whatsapp-trabalho --profile-directory=Trabalho")
+o.bind("SUPER + SHIFT + ALT + W", "WhatsApp Trabalho", "omarchy-launch-or-focus chrome-web.whatsapp.com__-Trabalho -- $(webapp_exec https://web.whatsapp.com/ "$HOME/.local/share/b1n_omarchy/whatsapp-trabalho" Trabalho)")
 $WA_END
 WHATS
 fi
@@ -635,9 +872,78 @@ if [[ $LAYOUT != keep ]]; then
     fi
 fi
 
+# ---------------------------------------------------------------------- dock
+# Dock como a do Mac (embaixo, sempre visível, vidro) com o clique do GNOME:
+# clicar no ícone do app em foco minimiza, clicar de novo traz de volta.
+# O b1n-dock-gnome clona a dock oficial (omarchy-plugin-clone) e ajusta a
+# cópia; os ganchos refazem a cópia depois de cada omarchy-update (ela acompanha
+# a dock nova) e no primeiro login, se o script rodou fora da sessão.
+MIN_BEGIN="-- >>> b1n_omarchy: minimizar"
+MIN_END="-- <<< b1n_omarchy: minimizar"
+HOOKS="$HOME/.config/omarchy/hooks"
+DOCK_MARCA='$HOME/.config/omarchy/plugins/${USER:-$(id -un)}.dock/.b1n-dock-gnome'
+if (( DOCK_GNOME )); then
+    step "Dock: minimizar como no GNOME, visual de Mac"
+    if have omarchy-dock; then
+        omarchy-dock position bottom >/dev/null 2>&1 || true
+        omarchy-dock visibility always >/dev/null 2>&1 || true
+        omarchy-dock background glassy >/dev/null 2>&1 || true
+        ok "embaixo, sempre visível, fundo de vidro"
+    fi
+
+    sed -i "/^$MIN_BEGIN\$/,/^$MIN_END\$/d" "$BINDINGS"
+    cat >> "$BINDINGS" <<MINIMIZAR
+$MIN_BEGIN
+-- Super + H minimiza, como no GNOME (Super + M, do Omarchy, também)
+o.bind("SUPER + H", "Minimizar janela", "omarchy-hyprland-window-minimize")
+$MIN_END
+MINIMIZAR
+    if (( IN_SESSION )); then hyprctl reload >/dev/null 2>&1 || true; fi
+    ok "Super + H (ou Super + M) minimiza"
+
+    if b1n_arquivo bin/b1n-dock-gnome "$HOME/.local/bin/b1n-dock-gnome" 0755; then
+        mkdir -p "$HOOKS/post-update.d" "$HOOKS/post-boot.d"
+        cat > "$HOOKS/post-update.d/b1n-dock-gnome" <<HOOK
+# b1n_omarchy: refaz a dock b1n sobre a dock nova do Omarchy
+[[ -f $DOCK_MARCA ]] || exit 0
+"\$HOME/.local/bin/b1n-dock-gnome"
+HOOK
+        cat > "$HOOKS/post-boot.d/b1n-dock-gnome" <<HOOK
+# b1n_omarchy: aplica a dock b1n no primeiro login depois da instalação
+[[ -f $DOCK_MARCA ]] && exit 0
+[[ -f \$HOME/.local/state/b1n_omarchy/dock-pedida ]] || exit 0
+sleep 8
+"\$HOME/.local/bin/b1n-dock-gnome"
+HOOK
+        mkdir -p "$HOME/.local/state/b1n_omarchy"
+        touch "$HOME/.local/state/b1n_omarchy/dock-pedida"
+        if (( IN_SESSION )); then
+            if "$HOME/.local/bin/b1n-dock-gnome"; then
+                ok "dock b1n ativa (clique no app em foco minimiza · não lidas no ícone)"
+            else
+                warn "a dock b1n não foi aplicada (mensagem acima); a dock oficial continua"
+            fi
+        else
+            ok "a dock b1n entra no próximo login"
+        fi
+    else
+        warn "não baixou o b1n-dock-gnome; a dock oficial continua"
+    fi
+else
+    rm -f "$HOME/.local/state/b1n_omarchy/dock-pedida"
+    if [[ -x $HOME/.local/bin/b1n-dock-gnome ]]; then
+        step "Dock oficial do Omarchy"
+        "$HOME/.local/bin/b1n-dock-gnome" --remover || true
+    fi
+    if [[ -f $BINDINGS ]]; then sed -i "/^$MIN_BEGIN\$/,/^$MIN_END\$/d" "$BINDINGS"; fi
+fi
+
 step "Pronto"
 cat <<EOF
   Trocar de tema:            Super + Ctrl + Shift + Espaço
+  Minimizar:                 clique no ícone do app em foco na dock · Super + H · botão −
+                             (clicar no ícone de novo traz de volta)
+  Notas adesivas:            Super + N nota nova · Super + Alt + N todas
   Botões da janela:          −  minimizar (vai para a dock)  □  maximizar
                              ◫  encaixar no tiling  ×  fechar  · duplo clique na barra maximiza
   Tiling só nesta área:      Super + Alt + L  (organiza as janelas lado a lado)
@@ -648,4 +954,5 @@ cat <<EOF
   Bloqueio por inatividade:  tempos em ~/.config/omarchy/shell.json ("idle")
                              · Super + Ctrl + I pausa o bloqueio
   Suspensão de volta:        rode o script com --com-suspensao
+  Dock oficial de volta:     b1n-dock-gnome --remover  (ou o script com --sem-dock-gnome)
 EOF

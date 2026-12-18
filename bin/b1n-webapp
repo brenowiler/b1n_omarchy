@@ -1,0 +1,40 @@
+#!/bin/bash
+# b1n_omarchy — abre um app web com login separado (perfil próprio do Chrome)
+# pelo lançador lib/webapp_launcher.py: links para fora do site abrem no
+# navegador padrão, já logado, e as permissões do site vêm liberadas.
+#
+# Uso: b1n-webapp [--manter HOSTS] [--origem URL --permitir PERMS]... -- URL [opções do Chrome]
+# Sem python3 ou sem o lançador, cai no omarchy-launch-webapp (sem os ajustes).
+LAUNCHER="$HOME/.local/share/b1n_omarchy/webapp-launcher.py"
+
+regras=()
+while (( $# )) && [[ $1 != -- ]]; do regras+=("$1"); shift; done
+shift
+url=${1:?uso: b1n-webapp [regras] -- URL [opções]}
+shift
+
+# o mesmo navegador que o omarchy-launch-webapp usaria
+navegador() {
+    local desktop d linha exe
+    desktop=$(omarchy-cmd-default-browser 2>/dev/null)
+    case $desktop in
+        chromium* | google-chrome* | brave* | microsoft-edge* | vivaldi* | helium*) ;;
+        *) desktop=google-chrome.desktop ;;
+    esac
+    IFS=: read -ra dirs <<<"${XDG_DATA_HOME:-$HOME/.local/share}:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+    for d in "${dirs[@]}" ; do
+        [[ -f $d/applications/$desktop ]] || continue
+        linha=$(grep -m1 '^Exec=' "$d/applications/$desktop") || continue
+        exe=${linha#Exec=}; exe=${exe%% *}
+        command -v "$exe" >/dev/null && { echo "$exe"; return; }
+    done
+    for exe in google-chrome-stable chromium; do
+        command -v "$exe" >/dev/null && { echo "$exe"; return; }
+    done
+}
+
+exe=$(navegador)
+if [[ -n $exe && -f $LAUNCHER ]] && command -v python3 >/dev/null; then
+    exec setsid python3 -I "$LAUNCHER" "${regras[@]}" -- "$exe" --app="$url" "$@"
+fi
+exec omarchy-launch-webapp "$url" "$@"
