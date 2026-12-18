@@ -19,6 +19,7 @@ dá para rodar de novo sem medo.
 | **Notas adesivas** | [Sticky Notes](https://github.com/vixalien/sticky) (Flatpak): `Super + N` abre uma nota nova a qualquer momento, `Super + Alt + N` mostra todas |
 | **Fontes para documentos** | as da Microsoft (Arial, Times New Roman, Verdana…, `ttf-ms-fonts` do AUR), as compatíveis (Liberation, Carlito = Calibri, Caladea = Cambria) e as do Google mais comuns (Roboto, Open Sans, Lato, Montserrat, Noto) |
 | **Teclado ABNT2** | português do Brasil, com Ç (`~/.config/omarchy/keyboard-layouts`) |
+| **Tela** | tela integrada em escala **1x**, texto em **12px** e brilho em **100%** (o mesmo que o painel de tela do Omarchy) |
 
 ## Do zero: Omarchy + b1n_omarchy
 
@@ -73,6 +74,7 @@ Ou escolha direto com as opções:
 | `--sem-notas` | não instala as notas adesivas |
 | `--sem-fontes` | não instala as fontes de documentos |
 | `--manter-teclado` | não troca o teclado para português |
+| `--manter-tela` | não mexe na escala, no texto nem no brilho da tela |
 
 Exemplo, só os apps:
 

@@ -34,6 +34,7 @@
 #   --sem-notas       não instala as notas adesivas (Sticky Notes)
 #   --sem-fontes      não instala as fontes de documentos (Microsoft e Google)
 #   --manter-teclado  não troca o teclado para português (ABNT2)
+#   --manter-tela     não mexe na tela (padrão: escala 1x, texto 12px, brilho 100%)
 #
 # Dock (padrão): embaixo, sempre visível, vidro arredondado e ícones maiores,
 # como a do Mac. Clicar no ícone do app em foco minimiza, como no GNOME;
@@ -125,7 +126,7 @@ b1n_arquivo() { # caminho-no-repo destino modo
 }
 
 LAYOUT="" THEME=1 THEME_NAME=europa CLAUDE="" APPS="" BORDER=1 SLEEP=0 SEFAZ=1
-DOCK_GNOME=1 NOTAS=1 FONTES=1 TECLADO=1
+DOCK_GNOME=1 NOTAS=1 FONTES=1 TECLADO=1 TELA=1
 for arg in "$@"; do
     case $arg in
         --tudo)                 LAYOUT=${LAYOUT:-floating} CLAUDE=${CLAUDE:-1} APPS=${APPS:-1} ;;
@@ -146,8 +147,9 @@ for arg in "$@"; do
         --sem-notas)            NOTAS=0 ;;
         --sem-fontes)           FONTES=0 ;;
         --manter-teclado)       TECLADO=0 ;;
+        --manter-tela)          TELA=0 ;;
         -h|--help)
-            echo "uso: pos-instalacao.sh [--tudo] [--flutuante | --tiling | --manter] [--sem-tema] [--europa | --hakr] [--claude | --sem-claude] [--apps | --sem-apps] [--sem-sefaz] [--borda-original] [--com-suspensao] [--sem-dock-gnome] [--sem-notas] [--sem-fontes] [--manter-teclado]"
+            echo "uso: pos-instalacao.sh [--tudo] [--flutuante | --tiling | --manter] [--sem-tema] [--europa | --hakr] [--claude | --sem-claude] [--apps | --sem-apps] [--sem-sefaz] [--borda-original] [--com-suspensao] [--sem-dock-gnome] [--sem-notas] [--sem-fontes] [--manter-teclado] [--manter-tela]"
             exit 0 ;;
         *) die "opção desconhecida: $arg (use --help)" ;;
     esac
@@ -869,6 +871,38 @@ if [[ $LAYOUT != keep ]]; then
         rm -f "$dir"/[0-9]*.lua
         printf 'o.workspace_mode({ default = "%s" })\n' "$LAYOUT" > "$dir/default.lua"
         ok "salvo em $dir/default.lua — vale a partir do próximo login"
+    fi
+fi
+
+# ---------------------------------------------------------------------- tela
+# Tela integrada em escala 1x (o Omarchy escolhe uma escala maior pela
+# densidade da tela), texto em 12px (o padrão do Omarchy, em barra, apps GTK
+# e terminal) e brilho em 100%. Os mesmos comandos do painel de tela do
+# Omarchy; a escala fica salva (omarchy-hyprland-monitor-persist).
+if (( TELA )); then
+    step "Tela: escala 1x, texto 12px, brilho 100%"
+    if have omarchy-display-text-size; then
+        omarchy-display-text-size 12 >/dev/null 2>&1 && ok "texto em 12px" || warn "não mudou o tamanho do texto"
+    fi
+    if (( IN_SESSION )) && have omarchy-hyprland-monitor-scaling; then
+        tela=$(omarchy-hyprland-monitor-laptop 2>/dev/null || true)
+        if [[ -n $tela ]]; then
+            omarchy-hyprland-monitor-scaling --monitor "$tela" 1 >/dev/null 2>&1 &&
+                ok "escala 1x na tela integrada ($tela)" || warn "não mudou a escala (painel de tela: Escala 1x)"
+        else
+            omarchy-hyprland-monitor-scaling 1 >/dev/null 2>&1 &&
+                ok "escala 1x na tela em foco" || warn "não mudou a escala (painel de tela: Escala 1x)"
+        fi
+        if have omarchy-brightness-display; then
+            if [[ -n $tela ]]; then
+                omarchy-brightness-display --no-osd --monitor "$tela" 100% >/dev/null 2>&1 || true
+            else
+                omarchy-brightness-display --no-osd 100% >/dev/null 2>&1 || true
+            fi
+            ok "brilho em 100%"
+        fi
+    elif (( ! IN_SESSION )); then
+        warn "escala e brilho só mudam dentro da sessão: rode o script de novo depois de entrar"
     fi
 fi
 
