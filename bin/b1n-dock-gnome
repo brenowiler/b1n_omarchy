@@ -177,8 +177,11 @@ d = troca(d, ANTES, DEPOIS, "foco sem mover a seta", essencial=False)
 SEGURA = '''  // >>> b1n: seta parada ao trazer janelas pela dock
   function b1nHoldCursor() {
     Hyprland.dispatch(`function()
-      if b1n_dock_warp == nil then b1n_dock_warp = hl.get_config("cursor.no_warps") and true or false end
-      hl.config({ cursor = { no_warps = true } })
+      if b1n_dock_warp == nil then
+        b1n_dock_warp = hl.get_config("cursor.no_warps") and true or false
+        b1n_dock_wcw = hl.get_config("cursor.warp_on_change_workspace")
+      end
+      hl.config({ cursor = { no_warps = true, warp_on_change_workspace = 0 } })
     end`)
     b1nCursorTimer.restart()
   }
@@ -186,8 +189,9 @@ SEGURA = '''  // >>> b1n: seta parada ao trazer janelas pela dock
   function b1nReleaseCursor() {
     Hyprland.dispatch(`function()
       if b1n_dock_warp ~= nil then
-        hl.config({ cursor = { no_warps = b1n_dock_warp } })
+        hl.config({ cursor = { no_warps = b1n_dock_warp, warp_on_change_workspace = b1n_dock_wcw or 0 } })
         b1n_dock_warp = nil
+        b1n_dock_wcw = nil
       end
     end`)
   }
@@ -204,6 +208,13 @@ SEGURA = '''  // >>> b1n: seta parada ao trazer janelas pela dock
     root.b1nHoldCursor()
 '''
 d = troca(d, "  function bringForward(window) {\n", SEGURA, "seta parada ao restaurar", essencial=False)
+
+# A janela minimizada mora numa área especial; trazê-la "seguindo" a janela
+# conta como troca de área, e o Omarchy (warp_on_change_workspace) joga a seta
+# no centro da tela. Move sem seguir: ela só aparece na área em que você está.
+ANTES = '''Hyprland.dispatch("hl.dsp.window.move({ workspace = \\"" + workspace + "\\", " + target + " })")'''
+DEPOIS = '''Hyprland.dispatch("hl.dsp.window.move({ workspace = \\"" + workspace + "\\", follow = false, " + target + " })")'''
+d = troca(d, ANTES, DEPOIS, "restaurar sem trocar de área", essencial=False)
 ANTES = '''    var workspaceId = monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : -1
     var mode = root.appLibrary ? root.appLibrary.dockClickMode(item.key) : ""'''
 DEPOIS = '''    var workspaceId = monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : -1
