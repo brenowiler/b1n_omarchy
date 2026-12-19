@@ -755,7 +755,8 @@ fi
 
 # ----------------------------------------------------------- Omarchy Spotify
 # Pelo próprio comando de plugins do Omarchy, como o README do projeto manda.
-# O widget vai para a barra (lado esquerdo, o padrão dele); no primeiro clique
+# O widget vai para o centro da barra, logo depois da previsão do tempo (se o
+# tempo não estiver na barra, fica no lugar padrão dele); no primeiro clique
 # ele pede "Set up and continue" e o login do Spotify termina no navegador.
 SPOT_URL="https://github.com/stappmus/Omarchy-Spotify.git"
 SPOT_ID="quickshell.spotify"
@@ -765,7 +766,9 @@ SPOT_BEGIN="-- >>> b1n_omarchy: spotify"
 SPOT_END="-- <<< b1n_omarchy: spotify"
 
 spotify_na_barra() {
-    if (( IN_SESSION )) && omarchy-bar put "$SPOT_ID" >/dev/null 2>&1; then
+    if (( IN_SESSION )) && omarchy-bar put "$SPOT_ID" --after omarchy.weather >/dev/null 2>&1; then
+        # put não mexe num widget que já está na barra: move para o lado do tempo
+        omarchy-bar move "$SPOT_ID" --after omarchy.weather >/dev/null 2>&1 || true
         rm -f "$SPOT_PENDENTE"
         return 0
     fi
@@ -795,14 +798,12 @@ if (( SPOTIFY )); then
         else
             warn "não atualizou (sem internet ou com alterações locais): omarchy plugin update $SPOT_ID"
         fi
-        if [[ -e $SPOT_PENDENTE ]]; then
-            if spotify_na_barra; then ok "colocado na barra"
-            else warn "abra a sessão gráfica e rode de novo para pôr na barra"; fi
-        fi
+        if spotify_na_barra; then ok "na barra, ao lado da previsão do tempo"
+        else warn "abra a sessão gráfica e rode de novo para pôr na barra"; fi
     elif omarchy-plugin-add "$SPOT_URL" --yes >/dev/null 2>&1; then
         instalado=1
         if spotify_na_barra; then
-            ok "instalado e na barra (ícone do Spotify à esquerda)"
+            ok "instalado e na barra, ao lado da previsão do tempo"
         else
             ok "instalado; vai para a barra quando o script rodar dentro da sessão gráfica"
         fi
@@ -1068,7 +1069,7 @@ fi
 step "Pronto"
 cat <<EOF
   Trocar de tema:            Super + Ctrl + Shift + Espaço
-  Spotify:                   Super + Shift + M · ícone à esquerda na barra (primeiro clique: login)
+  Spotify:                   Super + Shift + M · ícone no centro da barra (primeiro clique: login)
   Notas adesivas:            Super + N nota nova · Super + Alt + N todas
   Áreas de trabalho:         Super + 1…9 vai · Super + Shift + 1…9 leva a janela
   Layout só desta área:      Super + L  (tiling → flutuante → rolagem)
