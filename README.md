@@ -4,6 +4,10 @@ Pós-instalação para o [Omarchy](https://omarchy.org) 4.x: deixa a instalaçã
 dia a dia com um comando só. Tudo é opcional e o script só instala o que ainda falta, então
 dá para rodar de novo sem medo.
 
+O jeito de trabalhar do Omarchy fica **como veio**: tiling, várias áreas de trabalho e nada de
+minimizar. Janelas flutuantes e a dock que minimiza como no GNOME existem, mas só entram se
+pedidas (`--flutuante`, `--dock-gnome`).
+
 | Parte | O que faz |
 |---|---|
 | **Temas** | instala o [Europa](https://github.com/donnes/omarchy-europa-theme) (grafite com destaque branco-gelo, painéis translúcidos), aplicado por padrão, e o [Hakr](https://github.com/bjarneo/omarchy-hakr-theme) (Gruvbox escuro, sete papéis de parede 6K com animação de abertura). Os dois ficam no seletor de temas |
@@ -13,8 +17,8 @@ dá para rodar de novo sem medo.
 | **Borda discreta** | a borda da janela em foco fica na cor do texto do tema a 35% (branco-gelo no Europa, bege no Hakr), em vez da cor cheia |
 | **Colar digitando** | `Super + Shift + V` digita o que está copiado, para apps que não aceitam colar |
 | **Sem suspensão** | o computador nunca suspende nem hiberna (nem ao fechar a tampa); o bloqueio por inatividade continua; perfil de energia *desempenho* na tomada |
-| **Sem tiling** | todas as janelas abrem flutuando, em cascata, com barra de título e botões de **minimizar, maximizar e fechar** |
-| **Dock do GNOME com cara de Mac** | clicar no ícone do app em foco **minimiza**, clicar de novo traz de volta; `Super + H` também minimiza; **não lidas** no ícone (WhatsApp, Discord…); dock embaixo, sempre visível, vidro arredondado e ícones maiores |
+| **Sem tiling** *(opcional, `--flutuante`)* | todas as janelas abrem flutuando, em cascata, com barra de título e botões de **minimizar, maximizar e fechar** |
+| **Dock do GNOME com cara de Mac** *(opcional, `--dock-gnome`)* | clicar no ícone do app em foco **minimiza**, clicar de novo traz de volta; `Super + H` também minimiza; **não lidas** no ícone (WhatsApp, Discord…); dock embaixo, sempre visível, vidro arredondado e ícones maiores |
 | **Apps web melhores** | nos apps de login separado (WhatsApp Trabalho, Outlook e Teams), links para fora do site abrem no navegador já logado e notificações, microfone, câmera e área de transferência vêm liberados; corretor em português em todos |
 | **Notas adesivas** | [Sticky Notes](https://github.com/vixalien/sticky) (Flatpak): `Super + N` abre uma nota nova a qualquer momento, `Super + Alt + N` mostra todas |
 | **Fontes para documentos** | as da Microsoft (Arial, Times New Roman, Verdana…, `ttf-ms-fonts` do AUR), as compatíveis (Liberation, Carlito = Calibri, Caladea = Cambria) e as do Google mais comuns (Roboto, Open Sans, Lato, Montserrat, Noto) |
@@ -48,7 +52,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/brenowiler/b1n_omarchy/main/
 
 ## Instalação escolhendo as partes
 
-Sem `--tudo`, o script pergunta antes de cada parte opcional (Claude Desktop, apps e tiling):
+Sem `--tudo`, o script pergunta antes de cada parte opcional (Claude Desktop e apps):
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/brenowiler/b1n_omarchy/main/pos-instalacao.sh)
@@ -58,10 +62,10 @@ Ou escolha direto com as opções:
 
 | Opção | Efeito |
 |---|---|
-| `--tudo` | instala tudo sem perguntar (o mesmo que `--flutuante --claude --apps`) |
-| `--flutuante` | desliga o tiling em todas as áreas de trabalho |
-| `--tiling` | volta ao tiling padrão do Omarchy |
-| `--manter` | não mexe no layout |
+| `--tudo` | instala tudo sem perguntar (o mesmo que `--claude --apps`; o layout não muda) |
+| `--flutuante` | desliga o tiling em todas as áreas de trabalho, com barra de título |
+| `--tiling` | volta ao tiling padrão do Omarchy em todas as áreas |
+| `--manter` | não mexe no layout *(padrão)* |
 | `--sem-tema` | não reinstala os temas |
 | `--europa` | aplica o Europa *(padrão)* |
 | `--hakr` | aplica o Hakr no lugar do Europa (os dois continuam instalados) |
@@ -70,7 +74,8 @@ Ou escolha direto com as opções:
 | `--sem-sefaz` | não instala o Monitor SEFAZ |
 | `--borda-original` | volta a borda da janela em foco à cor do tema |
 | `--com-suspensao` | devolve a suspensão/hibernação padrão do Omarchy |
-| `--sem-dock-gnome` | deixa a dock do Omarchy como veio (e desfaz a dock b1n, se já estava) |
+| `--dock-gnome` | dock com cara de Mac que minimiza no clique, como no GNOME |
+| `--sem-dock-gnome` | deixa a dock do Omarchy como veio e desfaz a dock b1n, se já estava *(padrão)* |
 | `--sem-notas` | não instala as notas adesivas |
 | `--sem-fontes` | não instala as fontes de documentos |
 | `--manter-teclado` | não troca o teclado para português |
@@ -82,7 +87,9 @@ Exemplo, só os apps:
 bash <(curl -fsSL https://raw.githubusercontent.com/brenowiler/b1n_omarchy/main/pos-instalacao.sh) --apps --sem-tema --sem-claude --manter
 ```
 
-## Dock: minimizar como no GNOME
+## Dock: minimizar como no GNOME (opcional)
+
+Só com `--dock-gnome`. Por padrão a dock e os atalhos do Omarchy ficam como vieram.
 
 O Omarchy 4 já guarda janelas minimizadas na dock (botão − da barra de título e `Super + M`).
 O que faltava era o clique do GNOME: aqui, **clicar no ícone do app que está em foco minimiza**
@@ -168,7 +175,9 @@ Para voltar ao padrão: rode o script com `--com-suspensao`.
 
 > Com a tampa fechada, o notebook segue ligado: não o guarde na mochila sem desligar.
 
-## Janelas sem tiling
+## Janelas sem tiling (opcional)
+
+Só com `--flutuante`. Por padrão o tiling do Omarchy fica como veio.
 
 O modo flutuante é o do próprio Omarchy, então continua funcionando após `omarchy-update`.
 

@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
-# Pós-instalação do Omarchy: temas Hakr e Europa, Claude Desktop, apps, sem suspensão e tiling opcional,
-# minimizar como no GNOME pela dock, notas adesivas, fontes de documentos e teclado ABNT2.
+# Pós-instalação do Omarchy: temas Hakr e Europa, Claude Desktop, apps, sem suspensão,
+# notas adesivas, fontes de documentos e teclado ABNT2.
+# O jeito de trabalhar do Omarchy fica como veio: tiling, várias áreas de
+# trabalho e nada de minimizar. Janelas flutuantes e a dock que minimiza
+# como no GNOME só entram se pedidas (--flutuante, --dock-gnome).
 #
 #   bash <(curl -fsSL https://raw.githubusercontent.com/brenowiler/b1n_omarchy/main/pos-instalacao.sh)
 #
@@ -8,10 +11,11 @@
 #   bash <(curl -fsSL https://raw.githubusercontent.com/brenowiler/b1n_omarchy/main/pos-instalacao.sh) --tudo
 #
 # Opções (sem opção, pergunta o que fazer):
-#   --tudo        instala tudo sem perguntar (= --flutuante --claude --apps)
+#   --tudo        instala tudo sem perguntar (= --claude --apps; o layout não muda)
 #   --flutuante   desliga o tiling: todas as áreas de trabalho com janelas flutuantes
-#   --tiling      volta ao tiling padrão do Omarchy (dwindle)
-#   --manter      não mexe no layout, só instala o tema
+#                 e barra de título (opcional; por padrão o layout não muda)
+#   --tiling      volta ao tiling padrão do Omarchy (dwindle) em todas as áreas
+#   --manter      não mexe no layout (é o padrão)
 #   --sem-tema    não reinstala os temas
 #   --europa      aplica o Europa (padrão: grafite, destaque branco-gelo)
 #   --hakr        aplica o Hakr (Gruvbox escuro, papéis de parede 6K com
@@ -29,14 +33,15 @@
 #   --com-suspensao   devolve a suspensão/hibernação padrão do Omarchy
 #                     (por padrão o script as desliga; o bloqueio por
 #                     inatividade continua de qualquer jeito)
-#   --sem-dock-gnome  deixa a dock do Omarchy como veio (sem minimizar pelo
-#                     clique, sem contador de não lidas e sem visual de Mac)
+#   --dock-gnome      dock como a do Mac, que minimiza no clique como no GNOME
+#                     (opcional; por padrão a dock do Omarchy fica como veio)
+#   --sem-dock-gnome  tira a dock b1n, se já instalada, e volta à oficial (padrão)
 #   --sem-notas       não instala as notas adesivas (Sticky Notes)
 #   --sem-fontes      não instala as fontes de documentos (Microsoft e Google)
 #   --manter-teclado  não troca o teclado para português (ABNT2)
 #   --manter-tela     não mexe na tela (padrão: escala 1x, texto 12px, brilho 100%)
 #
-# Dock (padrão): embaixo, sempre visível, vidro arredondado e ícones maiores,
+# Dock (só com --dock-gnome): embaixo, sempre visível, vidro arredondado e ícones maiores,
 # como a do Mac. Clicar no ícone do app em foco minimiza, como no GNOME;
 # clicar de novo traz de volta. Minimizar também pelo − da barra de título,
 # Super+H ou Super+M. WhatsApp, Discord e afins mostram as não lidas no ícone.
@@ -125,11 +130,11 @@ b1n_arquivo() { # caminho-no-repo destino modo
     rm -f "$tmp"
 }
 
-LAYOUT="" THEME=1 THEME_NAME=europa CLAUDE="" APPS="" BORDER=1 SLEEP=0 SEFAZ=1
-DOCK_GNOME=1 NOTAS=1 FONTES=1 TECLADO=1 TELA=1
+LAYOUT=keep THEME=1 THEME_NAME=europa CLAUDE="" APPS="" BORDER=1 SLEEP=0 SEFAZ=1
+DOCK_GNOME=0 NOTAS=1 FONTES=1 TECLADO=1 TELA=1
 for arg in "$@"; do
     case $arg in
-        --tudo)                 LAYOUT=${LAYOUT:-floating} CLAUDE=${CLAUDE:-1} APPS=${APPS:-1} ;;
+        --tudo)                 CLAUDE=${CLAUDE:-1} APPS=${APPS:-1} ;;
         --flutuante|--floating) LAYOUT=floating ;;
         --tiling)               LAYOUT=dwindle ;;
         --manter)               LAYOUT=keep ;;
@@ -143,13 +148,14 @@ for arg in "$@"; do
         --apps)                 APPS=1 ;;
         --sem-apps)             APPS=0 ;;
         --sem-sefaz)            SEFAZ=0 ;;
+        --dock-gnome)           DOCK_GNOME=1 ;;
         --sem-dock-gnome)       DOCK_GNOME=0 ;;
         --sem-notas)            NOTAS=0 ;;
         --sem-fontes)           FONTES=0 ;;
         --manter-teclado)       TECLADO=0 ;;
         --manter-tela)          TELA=0 ;;
         -h|--help)
-            echo "uso: pos-instalacao.sh [--tudo] [--flutuante | --tiling | --manter] [--sem-tema] [--europa | --hakr] [--claude | --sem-claude] [--apps | --sem-apps] [--sem-sefaz] [--borda-original] [--com-suspensao] [--sem-dock-gnome] [--sem-notas] [--sem-fontes] [--manter-teclado] [--manter-tela]"
+            echo "uso: pos-instalacao.sh [--tudo] [--flutuante | --tiling | --manter] [--sem-tema] [--europa | --hakr] [--claude | --sem-claude] [--apps | --sem-apps] [--sem-sefaz] [--borda-original] [--com-suspensao] [--dock-gnome | --sem-dock-gnome] [--sem-notas] [--sem-fontes] [--manter-teclado] [--manter-tela]"
             exit 0 ;;
         *) die "opção desconhecida: $arg (use --help)" ;;
     esac
@@ -804,15 +810,8 @@ LOGIND
 fi
 
 # -------------------------------------------------------------------- layout
-if [[ -z $LAYOUT ]]; then
-    step "Tiling"
-    echo "  Com o tiling desligado, toda janela abre flutuando (em cascata, com barra de"
-    echo "  título para arrastar), como no macOS/Windows. Dá para religar quando quiser."
-    case $(ask "  Desligar o tiling em todas as áreas de trabalho? [S/n] " s) in
-        [nN]*) LAYOUT=keep ;;
-        *)     LAYOUT=floating ;;
-    esac
-fi
+# O layout só muda com --flutuante ou --tiling: por padrão o Omarchy fica
+# como veio (tiling e várias áreas de trabalho).
 
 # Janelas flutuantes ganham barra de título com minimizar, maximizar e fechar
 # (plugin omarchy-hyprland-titlebars). Minimizar guarda a janela na dock do
@@ -966,7 +965,7 @@ HOOK
 else
     rm -f "$HOME/.local/state/b1n_omarchy/dock-pedida"
     if [[ -x $HOME/.local/bin/b1n-dock-gnome ]]; then
-        step "Dock oficial do Omarchy"
+        step "Dock oficial do Omarchy (sem minimizar pelo clique)"
         "$HOME/.local/bin/b1n-dock-gnome" --remover || true
     fi
     if [[ -f $BINDINGS ]]; then sed -i "/^$MIN_BEGIN\$/,/^$MIN_END\$/d" "$BINDINGS"; fi
@@ -975,18 +974,32 @@ fi
 step "Pronto"
 cat <<EOF
   Trocar de tema:            Super + Ctrl + Shift + Espaço
-  Minimizar:                 clique no ícone do app em foco na dock · Super + H · botão −
-                             (clicar no ícone de novo traz de volta)
   Notas adesivas:            Super + N nota nova · Super + Alt + N todas
-  Botões da janela:          −  minimizar (vai para a dock)  □  maximizar
-                             ◫  encaixar no tiling  ×  fechar  · duplo clique na barra maximiza
-  Tiling só nesta área:      Super + Alt + L  (organiza as janelas lado a lado)
+  Áreas de trabalho:         Super + 1…9 vai · Super + Shift + 1…9 leva a janela
   Layout só desta área:      Super + L  (tiling → flutuante → rolagem)
-  Uma janela ainda em tiling: Super + T solta/encaixa só ela
-  Religar o tiling geral:    omarchy-hyprland-workspace-layout-default dwindle
-  Desligar de novo:          omarchy-hyprland-workspace-layout-default floating
+  Uma janela solta/encaixa:  Super + T
   Bloqueio por inatividade:  tempos em ~/.config/omarchy/shell.json ("idle")
                              · Super + Ctrl + I pausa o bloqueio
   Suspensão de volta:        rode o script com --com-suspensao
+EOF
+if [[ $LAYOUT == floating ]]; then
+    cat <<EOF
+  Botões da janela:          −  minimizar  □  maximizar  ◫  encaixar no tiling  ×  fechar
+  Religar o tiling geral:    omarchy-hyprland-workspace-layout-default dwindle
+EOF
+else
+    cat <<EOF
+  Sem tiling (opcional):     rode o script com --flutuante
+EOF
+fi
+if (( DOCK_GNOME )); then
+    cat <<EOF
+  Minimizar:                 clique no ícone do app em foco na dock · Super + H
+                             (clicar no ícone de novo traz de volta)
   Dock oficial de volta:     b1n-dock-gnome --remover  (ou o script com --sem-dock-gnome)
 EOF
+else
+    cat <<EOF
+  Minimizar pela dock (opcional): rode o script com --dock-gnome
+EOF
+fi
