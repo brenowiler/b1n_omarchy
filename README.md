@@ -15,6 +15,7 @@ pedidas (`--flutuante`, `--dock-gnome`).
 | **Apps** | qBittorrent, Firefox, DBeaver, Wireshark e Telegram (repositório oficial); VS Code e Teams (cliente `teams-for-linux`) do AUR; Chrome Remote Desktop como web app (acesso remoto); **WhatsApp Trabalho**, um segundo WhatsApp com conta separada; **Outlook e Teams** (Microsoft 365) da Teknisa e da Sodexo, cada empresa com o próprio login |
 | **Monitor SEFAZ** | plugin da barra com a disponibilidade dos webservices de NF-e, NFC-e, CT-e, MDF-e, NFS-e e outros documentos por estado ([omarchy-monitor-sefaz](https://github.com/brenowiler/omarchy-monitor-sefaz)). Instalado por padrão; se já estiver, só é atualizado |
 | **Omarchy Spotify** | o [Spotify dentro do shell do Omarchy](https://github.com/stappmus/Omarchy-Spotify): cerca de 60 MB de memória (o app oficial usa uns 950 MB), cores do tema, mini player no centro da barra, ao lado da previsão do tempo, e `Super + Shift + M` abrindo o player. Precisa de **Spotify Premium**. Instalado por padrão |
+| **Omapager** | [notificações melhores](https://github.com/njpatel/omapager) no lugar das do Omarchy: agrupadas por app, botões de **copiar código** e telefone, soneca por app, histórico e, ao **compartilhar a tela**, oferece silenciar tudo por um tempo. Segue o tema. Instalado por padrão |
 | **Borda discreta** | a borda da janela em foco fica na cor do texto do tema a 35% (branco-gelo no Europa, bege no Hakr), em vez da cor cheia |
 | **Colar digitando** | `Super + Shift + V` digita o que está copiado, para apps que não aceitam colar |
 | **Sem suspensão** | o computador nunca suspende nem hiberna (nem ao fechar a tampa); o bloqueio por inatividade continua; perfil de energia *desempenho* na tomada |
@@ -73,6 +74,7 @@ Ou escolha direto com as opções:
 | `--claude` / `--sem-claude` | instala / pula o Claude Desktop |
 | `--apps` / `--sem-apps` | instala / pula os apps |
 | `--sem-sefaz` | não instala o Monitor SEFAZ |
+| `--sem-omapager` | não instala o Omapager (as notificações do Omarchy continuam) |
 | `--sem-spotify` | não instala o Omarchy Spotify (e devolve `Super + Shift + M` ao app Música) |
 | `--borda-original` | volta a borda da janela em foco à cor do tema |
 | `--com-suspensao` | devolve a suspensão/hibernação padrão do Omarchy |
@@ -113,6 +115,26 @@ cd "$HOME" && "$HOME/.config/omarchy/plugins/quickshell.spotify/scripts/uninstal
 ```
 
 Depois, rode o script com `--sem-spotify` para devolver o atalho ao app Música.
+
+## Omapager: notificações
+
+Instalado pelo comando de plugins do Omarchy, liga no lugar do serviço de notificações do Omarchy
+(só um pode rodar) e fica no centro da barra, depois dos indicadores. Precisa da sessão gráfica: se
+o script rodou fora dela, rode de novo depois de entrar.
+
+| Onde | O que faz |
+|---|---|
+| Notificação | botões de copiar código, copiar telefone, abrir link e as ações do app |
+| Clique na notificação | vai para a janela do app (ou do site, no navegador) |
+| Clique direito | soneca daquele app |
+| Painel (ícone na barra) | Não perturbe, soneca geral, retidas, recentes, histórico e engrenagem de ajustes |
+| Compartilhar a tela | oferece silenciar por 30 min, 1 h ou 4 h; nada é silenciado sem você escolher |
+
+Voltar às notificações do Omarchy:
+
+```bash
+omarchy plugin disable njpatel.omapager && omarchy plugin remove njpatel.omapager && omarchy plugin enable omarchy.notifications && omarchy restart shell
+```
 
 ## Dock: minimizar como no GNOME (opcional)
 

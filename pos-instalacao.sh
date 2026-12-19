@@ -29,6 +29,7 @@
 #   --sem-apps    não instala os apps
 #   --sem-sefaz   não instala o Monitor SEFAZ (instalado por padrão)
 #   --sem-spotify não instala o Omarchy Spotify (instalado por padrão)
+#   --sem-omapager não instala o Omapager (instalado por padrão)
 #   --borda-original  volta a borda da janela em foco à cor do tema
 #                     (por padrão ela fica discreta: branco-gelo a 35%)
 #   --com-suspensao   devolve a suspensão/hibernação padrão do Omarchy
@@ -61,6 +62,10 @@
 # 60 MB de memória, contra uns 950 MB do app oficial), mini player na barra e
 # cores do tema (github.com/stappmus/Omarchy-Spotify). Precisa de Spotify
 # Premium. Super+Shift+M passa a abrir o player dele no lugar do app Música.
+#
+# Omapager: notificações agrupadas por app, botões de copiar código/telefone,
+# soneca por app, histórico e soneca sugerida ao compartilhar a tela
+# (github.com/njpatel/omapager). Substitui o serviço de notificações do Omarchy.
 #
 # Sempre grava o atalho Super+Shift+V, que digita o que está copiado
 # (para apps e campos que não aceitam colar).
@@ -136,7 +141,7 @@ b1n_arquivo() { # caminho-no-repo destino modo
     rm -f "$tmp"
 }
 
-LAYOUT=keep THEME=1 THEME_NAME=europa CLAUDE="" APPS="" BORDER=1 SLEEP=0 SEFAZ=1 SPOTIFY=1
+LAYOUT=keep THEME=1 THEME_NAME=europa CLAUDE="" APPS="" BORDER=1 SLEEP=0 SEFAZ=1 SPOTIFY=1 OMAPAGER=1
 DOCK_GNOME=0 NOTAS=1 FONTES=1 TECLADO=1 TELA=1
 for arg in "$@"; do
     case $arg in
@@ -155,6 +160,7 @@ for arg in "$@"; do
         --sem-apps)             APPS=0 ;;
         --sem-sefaz)            SEFAZ=0 ;;
         --sem-spotify)          SPOTIFY=0 ;;
+        --sem-omapager)         OMAPAGER=0 ;;
         --dock-gnome)           DOCK_GNOME=1 ;;
         --sem-dock-gnome)       DOCK_GNOME=0 ;;
         --sem-notas)            NOTAS=0 ;;
@@ -162,7 +168,7 @@ for arg in "$@"; do
         --manter-teclado)       TECLADO=0 ;;
         --manter-tela)          TELA=0 ;;
         -h|--help)
-            echo "uso: pos-instalacao.sh [--tudo] [--flutuante | --tiling | --manter] [--sem-tema] [--europa | --hakr] [--claude | --sem-claude] [--apps | --sem-apps] [--sem-sefaz] [--sem-spotify] [--borda-original] [--com-suspensao] [--dock-gnome | --sem-dock-gnome] [--sem-notas] [--sem-fontes] [--manter-teclado] [--manter-tela]"
+            echo "uso: pos-instalacao.sh [--tudo] [--flutuante | --tiling | --manter] [--sem-tema] [--europa | --hakr] [--claude | --sem-claude] [--apps | --sem-apps] [--sem-sefaz] [--sem-spotify] [--sem-omapager] [--borda-original] [--com-suspensao] [--dock-gnome | --sem-dock-gnome] [--sem-notas] [--sem-fontes] [--manter-teclado] [--manter-tela]"
             exit 0 ;;
         *) die "opção desconhecida: $arg (use --help)" ;;
     esac
@@ -841,6 +847,68 @@ elif [[ -f $BINDINGS ]]; then
     sed -i "/^$SPOT_BEGIN\$/,/^$SPOT_END\$/d" "$BINDINGS"
 fi
 
+# ----------------------------------------------------------------- Omapager
+# Como manda o README do projeto: instala o plugin, desliga o serviço de
+# notificações do Omarchy (só um pode rodar) e liga o Omapager no centro da
+# barra, depois dos indicadores. Ligar e trocar o serviço precisa do shell
+# rodando: fora da sessão fica para quando o script rodar de novo nela.
+OMAP_URL="https://github.com/njpatel/omapager.git"
+OMAP_ID="njpatel.omapager"
+OMAP_DIR="$HOME/.config/omarchy/plugins/$OMAP_ID"
+
+if (( OMAPAGER )); then
+    step "Omapager (notificações agrupadas, copiar código, soneca ao compartilhar a tela)"
+    printf '  %s%s%s\n' "$c_dim" "$OMAP_URL" "$c_off"
+    omap_ok=0
+    if ! have omarchy-plugin-add; then
+        warn "este Omarchy não tem plugins (precisa do 4.x): atualize com omarchy-update"
+    elif [[ -d $OMAP_DIR/.git ]]; then
+        omap_ok=1
+        antes=$(git -C "$OMAP_DIR" rev-parse HEAD 2>/dev/null || true)
+        if omarchy-plugin-update "$OMAP_ID" --yes >/dev/null 2>&1; then
+            if [[ $(git -C "$OMAP_DIR" rev-parse HEAD 2>/dev/null) != "$antes" ]]; then
+                ok "atualizado para a versão $(jq -r .version "$OMAP_DIR/manifest.json" 2>/dev/null)"
+            else
+                ok "já instalado e em dia (versão $(jq -r .version "$OMAP_DIR/manifest.json" 2>/dev/null))"
+            fi
+        else
+            warn "não atualizou (sem internet ou com alterações locais): omarchy plugin update $OMAP_ID"
+        fi
+    elif omarchy-plugin-add "$OMAP_URL" --yes >/dev/null 2>&1; then
+        omap_ok=1
+        ok "instalado"
+    else
+        warn "não instalou (veja se há internet); tente: omarchy plugin add $OMAP_URL"
+    fi
+
+    if (( omap_ok )); then
+        # ícones de sites e imagens das mensagens (Pillow); copiar códigos (wl-clipboard)
+        faltam=()
+        for pkg in python-pillow wl-clipboard; do
+            pacman -Q "$pkg" >/dev/null 2>&1 || faltam+=("$pkg")
+        done
+        if (( ${#faltam[@]} )) && have omarchy-pkg-add; then
+            echo "  instalando ${faltam[*]} (pede a senha do sudo)…"
+            omarchy-pkg-add "${faltam[@]}" && ok "${faltam[*]} instalado" ||
+                warn "não instalou ${faltam[*]}: sem ícones de sites nas notificações"
+        fi
+        if (( IN_SESSION )); then
+            omarchy-shell shell rescanPlugins >/dev/null 2>&1 || true
+            omarchy-plugin-disable omarchy.notifications >/dev/null 2>&1 || true
+            if omarchy-plugin-enable "$OMAP_ID" --section center --after omarchy.indicators >/dev/null 2>&1; then
+                omarchy-restart-shell >/dev/null 2>&1 || true
+                ok "ligado no lugar das notificações do Omarchy (shell reiniciado)"
+            else
+                # não ficar sem notificação nenhuma
+                omarchy-plugin-enable omarchy.notifications >/dev/null 2>&1 || true
+                warn "não ligou; as notificações do Omarchy continuam (omarchy plugin enable $OMAP_ID)"
+            fi
+        else
+            warn "ligar o Omapager precisa da sessão gráfica: rode o script de novo depois de entrar"
+        fi
+    fi
+fi
+
 # ------------------------------------------------------------------- energia
 # Sem suspensão nem hibernação: o computador nunca dorme sozinho. O bloqueio
 # por inatividade do Omarchy (~/.config/omarchy/shell.json) continua valendo.
@@ -1070,6 +1138,8 @@ step "Pronto"
 cat <<EOF
   Trocar de tema:            Super + Ctrl + Shift + Espaço
   Spotify:                   Super + Shift + M · ícone no centro da barra (primeiro clique: login)
+  Notificações (Omapager):   clique direito numa notificação = soneca do app
+                             · painel: Não perturbe, retidas e histórico
   Notas adesivas:            Super + N nota nova · Super + Alt + N todas
   Áreas de trabalho:         Super + 1…9 vai · Super + Shift + 1…9 leva a janela
   Layout só desta área:      Super + L  (tiling → flutuante → rolagem)
