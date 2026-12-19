@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Pós-instalação do Omarchy: temas Hakr e Europa, Claude Desktop, apps, sem suspensão,
-# janelas flutuantes com minimizar, dock que minimiza como no GNOME, clique
-# direito com dois dedos no touchpad, notas adesivas, fontes de documentos e
-# teclado ABNT2. As várias áreas de trabalho do Omarchy continuam.
+# janelas flutuantes com minimizar, dock que minimiza como no GNOME, botão
+# direito como no GNOME (menu da janela na barra de título, touchpad com dois
+# dedos), notas adesivas, fontes de documentos e teclado ABNT2. As várias
+# áreas de trabalho do Omarchy continuam.
 #
 #   bash <(curl -fsSL https://raw.githubusercontent.com/brenowiler/b1n_omarchy/main/pos-instalacao.sh)
 #
@@ -37,7 +38,9 @@
 #   --dock-gnome      dock como a do Mac, que minimiza no clique como no GNOME (padrão)
 #   --sem-dock-gnome  deixa a dock do Omarchy como veio (sem minimizar pelo
 #                     clique, sem contador de não lidas e sem visual de Mac)
-#   --manter-touchpad não liga o clique direito com dois dedos no touchpad
+#   --manter-touchpad não deixa o touchpad como o do GNOME (rolagem natural,
+#                     toque duplo arrasta; dois dedos = botão direito já é do Omarchy)
+#   --sem-menu-janela sem o menu da janela no botão direito da barra de título
 #   --sem-notas       não instala as notas adesivas (Sticky Notes)
 #   --sem-fontes      não instala as fontes de documentos (Microsoft e Google)
 #   --manter-teclado  não troca o teclado para português (ABNT2)
@@ -142,7 +145,7 @@ b1n_arquivo() { # caminho-no-repo destino modo
 }
 
 LAYOUT=floating THEME=1 THEME_NAME=europa CLAUDE="" APPS="" BORDER=1 SLEEP=0 SEFAZ=1 SPOTIFY=1 OMAPAGER=1
-DOCK_GNOME=1 NOTAS=1 FONTES=1 TECLADO=1 TELA=1 TOUCHPAD=1
+DOCK_GNOME=1 NOTAS=1 FONTES=1 TECLADO=1 TELA=1 TOUCHPAD=1 MENU_JANELA=1
 for arg in "$@"; do
     case $arg in
         --tudo)                 CLAUDE=${CLAUDE:-1} APPS=${APPS:-1} ;;
@@ -168,8 +171,9 @@ for arg in "$@"; do
         --manter-teclado)       TECLADO=0 ;;
         --manter-tela)          TELA=0 ;;
         --manter-touchpad)      TOUCHPAD=0 ;;
+        --sem-menu-janela)      MENU_JANELA=0 ;;
         -h|--help)
-            echo "uso: pos-instalacao.sh [--tudo] [--flutuante | --tiling | --manter] [--sem-tema] [--europa | --hakr] [--claude | --sem-claude] [--apps | --sem-apps] [--sem-sefaz] [--sem-spotify] [--sem-omapager] [--borda-original] [--com-suspensao] [--dock-gnome | --sem-dock-gnome] [--sem-notas] [--sem-fontes] [--manter-teclado] [--manter-tela] [--manter-touchpad]"
+            echo "uso: pos-instalacao.sh [--tudo] [--flutuante | --tiling | --manter] [--sem-tema] [--europa | --hakr] [--claude | --sem-claude] [--apps | --sem-apps] [--sem-sefaz] [--sem-spotify] [--sem-omapager] [--borda-original] [--com-suspensao] [--dock-gnome | --sem-dock-gnome] [--sem-notas] [--sem-fontes] [--manter-teclado] [--manter-tela] [--manter-touchpad] [--sem-menu-janela]"
             exit 0 ;;
         *) die "opção desconhecida: $arg (use --help)" ;;
     esac
@@ -306,25 +310,30 @@ if (( TECLADO )); then
 fi
 
 # ------------------------------------------------------------------ touchpad
-# Clicar com dois dedos = botão direito (o padrão do Omarchy é clicar no canto
-# inferior direito do touchpad). O ajuste é o do manual do Omarchy, gravado em
-# ~/.config/hypr/input.lua; o teclado fica em outro arquivo e não é tocado.
+# Igual ao b1n no GNOME: dois dedos = botão direito, rolagem natural e toque
+# duplo para arrastar. Gravado em ~/.config/hypr/input.lua, como no manual do
+# Omarchy; o teclado fica em outro arquivo e não é tocado.
 TP_BEGIN="-- >>> b1n_omarchy: touchpad"
 TP_END="-- <<< b1n_omarchy: touchpad"
 INPUT_LUA="$HOME/.config/hypr/input.lua"
 if (( TOUCHPAD )); then
-    step "Touchpad: clique com dois dedos = botão direito"
+    step "Touchpad como no GNOME"
     mkdir -p "$(dirname "$INPUT_LUA")"
     touch "$INPUT_LUA"
     sed -i "/^$TP_BEGIN\$/,/^$TP_END\$/d" "$INPUT_LUA"
     cat >> "$INPUT_LUA" <<TOUCHPAD
 $TP_BEGIN
--- Clicar com dois dedos = botão direito, em vez do canto inferior direito
-hl.config({ input = { touchpad = { clickfinger_behavior = true } } })
+-- Como no GNOME: clicar com dois dedos = botão direito, rolagem natural e
+-- toque duplo para arrastar
+hl.config({ input = { touchpad = {
+  clickfinger_behavior = true,
+  natural_scroll = true,
+  tap_and_drag = true,
+} } })
 $TP_END
 TOUCHPAD
     if (( IN_SESSION )); then hyprctl reload >/dev/null 2>&1 || true; fi
-    ok "clique com dois dedos abre o menu do botão direito (toque com dois dedos também)"
+    ok "dois dedos (clique ou toque) = botão direito · rolagem natural · toque duplo arrasta"
 elif [[ -f $INPUT_LUA ]]; then
     sed -i "/^$TP_BEGIN\$/,/^$TP_END\$/d" "$INPUT_LUA"
 fi
@@ -1093,6 +1102,42 @@ if (( TELA )); then
     fi
 fi
 
+# ------------------------------------------------------------ menu da janela
+# Botão direito na barra de título abre o menu da janela, como no GNOME
+# (minimizar, maximizar, encaixar, fixar, mover de área, fechar). O plugin de
+# barra de título do Omarchy só trata o botão esquerdo; o atalho abaixo não
+# consome o clique, então os apps continuam recebendo o botão direito.
+MJ_BEGIN="-- >>> b1n_omarchy: menu da janela"
+MJ_END="-- <<< b1n_omarchy: menu da janela"
+if [[ -f $BINDINGS ]]; then sed -i "/^$MJ_BEGIN\$/,/^$MJ_END\$/d" "$BINDINGS"; fi
+if (( MENU_JANELA )); then
+    step "Botão direito na barra de título: menu da janela"
+    if b1n_arquivo bin/b1n-menu-janela "$HOME/.local/bin/b1n-menu-janela" 0755 && [[ -f $BINDINGS ]]; then
+        antes=""
+        if (( IN_SESSION )); then antes=$(hyprctl configerrors 2>/dev/null || true); fi
+        cat >> "$BINDINGS" <<MENUJANELA
+$MJ_BEGIN
+o.bind("mouse:273", "Menu da janela (barra de título)", "$HOME/.local/bin/b1n-menu-janela", { non_consuming = true })
+$MJ_END
+MENUJANELA
+        if (( IN_SESSION )); then
+            hyprctl reload >/dev/null 2>&1 || true
+            depois=$(hyprctl configerrors 2>/dev/null || true)
+            if [[ $depois != "$antes" && -n ${depois//[[:space:]]/} ]]; then
+                sed -i "/^$MJ_BEGIN\$/,/^$MJ_END\$/d" "$BINDINGS"
+                hyprctl reload >/dev/null 2>&1 || true
+                warn "o Hyprland recusou o atalho do botão direito; ficou de fora (rode b1n-menu-janela ENDEREÇO)"
+            else
+                ok "botão direito na barra: minimizar, maximizar, encaixar, fixar, mover de área, fechar"
+            fi
+        else
+            ok "vale no próximo login: botão direito na barra abre o menu da janela"
+        fi
+    else
+        warn "não baixou o b1n-menu-janela; o botão direito na barra fica sem menu"
+    fi
+fi
+
 # ---------------------------------------------------------------------- dock
 # Dock como a do Mac (embaixo, sempre visível, vidro) com o clique do GNOME:
 # clicar no ícone do app em foco minimiza, clicar de novo traz de volta.
@@ -1167,7 +1212,8 @@ cat <<EOF
                              · painel: Não perturbe, retidas e histórico
   Notas adesivas:            Super + N nota nova · Super + Alt + N todas
   Áreas de trabalho:         Super + 1…9 vai · Super + Shift + 1…9 leva a janela
-  Botão direito (touchpad):  clique ou toque com dois dedos
+  Botão direito:             na barra de título = menu da janela (como no GNOME)
+                             · touchpad: clique ou toque com dois dedos
   Layout só desta área:      Super + L  (tiling → flutuante → rolagem)
   Uma janela solta/encaixa:  Super + T
   Bloqueio por inatividade:  tempos em ~/.config/omarchy/shell.json ("idle")

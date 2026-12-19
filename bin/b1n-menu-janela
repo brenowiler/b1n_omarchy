@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""Botão direito na barra de título abre o menu da janela, como no GNOME.
+
+O Omarchy chama este comando a cada clique com o botão direito (o atalho não
+consome o clique, então os apps continuam recebendo o botão direito normal).
+Se a seta estiver sobre a barra de título de uma janela flutuante, mostra o
+menu: minimizar, maximizar, encaixar no tiling, fixar em todas as áreas,
+mover para outra área e fechar. Fora da barra, não faz nada.
+
+  b1n-menu-janela            usa a posição da seta (o que o atalho faz)
+  b1n-menu-janela ENDEREÇO   abre o menu da janela indicada (ex.: 0x1234abcd)
+"""
+import json
+import subprocess
+import sys
+
+BARRA = 30          # altura da barra de título do Omarchy (TITLEBAR_HEIGHT)
+TAG_BARRA = "omarchy-titlebar"
+AREAS = range(1, 6)
+
+
+def hypr(*args):
+    try:
+        r = subprocess.run(["hyprctl", *args], capture_output=True, text=True, timeout=3)
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    return r.stdout
+
+
+def hypr_json(*args):
+    try:
+        return json.loads(hypr(*args, "-j") or "null")
+    except json.JSONDecodeError:
+        return None
+
+
+def despachar(expr):
+    hypr("dispatch", expr)
+
+
+def tem_barra(c):
+    tags = {t.rstrip("*") for t in (c.get("tags") or [])}
+    return bool(c.get("floating")) and TAG_BARRA in tags
+
+
+def janela_sob_a_barra(clients, monitors, x, y):
+    """A janela de cima no ponto (x, y), se o ponto estiver na barra dela."""
+    ativas = {m.get("activeWorkspace", {}).get("id") for m in monitors or []}
+    achadas = []
+    for c in clients or []:
+        if c.get("hidden") or not c.get("mapped", True):
+            continue
+        if c.get("workspace", {}).get("id") not in ativas and not c.get("pinned"):
+            continue
+        ax, ay = c["at"]
+        w, h = c["size"]
+        barra = tem_barra(c)
+        topo = ay - BARRA if barra else ay
+        if ax <= x < ax + w and topo <= y < ay + h:
+            # a mais recente em foco é a que está por cima (janelas flutuantes
+            # sobem ao receber foco)
+            achadas.append((c.get("focusHistoryID", 1 << 30), c, barra and y < ay))
+    if not achadas:
+        return None
+    achadas.sort(key=lambda t: t[0])
+    _, c, na_barra = achadas[0]
+    return c if na_barra else None
+
+
+def opcoes(c):
+    maximizada = c.get("fullscreen", 0) == 1
+    area = c.get("workspace", {}).get("id")
+    itens = [
+        ("−\tMinimizar", "minimizar"),
+        ("□\tRestaurar" if maximizada else "□\tMaximizar", "maximizar"),
+        ("◫\tEncaixar no tiling", "encaixar"),
+        ("◆\tNão fixar em todas as áreas" if c.get("pinned") else "◆\tFixar em todas as áreas (sempre visível)", "fixar"),
+    ]
+    itens += [(f"→\tMover para a área {n}", f"area:{n}") for n in AREAS if n != area]
+    itens.append(("×\tFechar", "fechar"))
+    return itens
+
+
+def executar(acao, endereco):
+    alvo = f'window = "address:{endereco}"'
+    if acao == "minimizar":
+        subprocess.run(["omarchy-hyprland-window-minimize", endereco])
+    elif acao == "maximizar":
+        despachar(f'hl.dsp.window.fullscreen({{ mode = "maximized", action = "toggle", {alvo} }})')
+    elif acao == "encaixar":
+        subprocess.run(["omarchy-hyprland-window-tile", endereco])
+    elif acao == "fixar":
+        despachar(f"hl.dsp.window.pin({{ {alvo} }})")
+    elif acao.startswith("area:"):
+        n = acao.split(":", 1)[1]
+        despachar(f'hl.dsp.window.move({{ workspace = "{n}", follow = false, {alvo} }})')
+    elif acao == "fechar":
+        despachar(f"hl.dsp.window.close({{ {alvo} }})")
+
+
+def escolher(c, itens):
+    titulo = (c.get("title") or c.get("class") or "Janela").strip()
+    if len(titulo) > 40:
+        titulo = titulo[:39] + "…"
+    try:
+        r = subprocess.run(
+            ["omarchy-menu-select", titulo, *[rotulo for rotulo, _ in itens], "--", "--width", "380"],
+            capture_output=True, text=True,
+        )
+    except OSError:
+        return None
+    escolha = r.stdout.strip()
+    for rotulo, acao in itens:
+        if escolha and escolha == rotulo.split("\t", 1)[-1]:
+            return acao
+    return None
+
+
+def main():
+    clients = hypr_json("clients")
+    if len(sys.argv) > 1:
+        c = next((c for c in clients or [] if c.get("address") == sys.argv[1]), None)
+    else:
+        pos = hypr_json("cursorpos") or {}
+        if "x" not in pos:
+            return 0
+        c = janela_sob_a_barra(clients, hypr_json("monitors"), pos["x"], pos["y"])
+    if not c:
+        return 0
+    acao = escolher(c, opcoes(c))
+    if acao:
+        executar(acao, c["address"])
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
