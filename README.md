@@ -14,6 +14,7 @@ pedidas (`--flutuante`, `--dock-gnome`).
 | **Claude Desktop** | app oficial da Anthropic (pacote `claude-desktop`, pelo instalador do Omarchy) |
 | **Apps** | qBittorrent, Firefox, DBeaver, Wireshark e Telegram (repositório oficial); VS Code e Teams (cliente `teams-for-linux`) do AUR; Chrome Remote Desktop como web app (acesso remoto); **WhatsApp Trabalho**, um segundo WhatsApp com conta separada; **Outlook e Teams** (Microsoft 365) da Teknisa e da Sodexo, cada empresa com o próprio login |
 | **Monitor SEFAZ** | plugin da barra com a disponibilidade dos webservices de NF-e, NFC-e, CT-e, MDF-e, NFS-e e outros documentos por estado ([omarchy-monitor-sefaz](https://github.com/brenowiler/omarchy-monitor-sefaz)). Instalado por padrão; se já estiver, só é atualizado |
+| **Omarchy Spotify** | o [Spotify dentro do shell do Omarchy](https://github.com/stappmus/Omarchy-Spotify): cerca de 60 MB de memória (o app oficial usa uns 950 MB), cores do tema, mini player na barra e `Super + Shift + M` abrindo o player. Precisa de **Spotify Premium**. Instalado por padrão |
 | **Borda discreta** | a borda da janela em foco fica na cor do texto do tema a 35% (branco-gelo no Europa, bege no Hakr), em vez da cor cheia |
 | **Colar digitando** | `Super + Shift + V` digita o que está copiado, para apps que não aceitam colar |
 | **Sem suspensão** | o computador nunca suspende nem hiberna (nem ao fechar a tampa); o bloqueio por inatividade continua; perfil de energia *desempenho* na tomada |
@@ -72,6 +73,7 @@ Ou escolha direto com as opções:
 | `--claude` / `--sem-claude` | instala / pula o Claude Desktop |
 | `--apps` / `--sem-apps` | instala / pula os apps |
 | `--sem-sefaz` | não instala o Monitor SEFAZ |
+| `--sem-spotify` | não instala o Omarchy Spotify (e devolve `Super + Shift + M` ao app Música) |
 | `--borda-original` | volta a borda da janela em foco à cor do tema |
 | `--com-suspensao` | devolve a suspensão/hibernação padrão do Omarchy |
 | `--dock-gnome` | dock com cara de Mac que minimiza no clique, como no GNOME |
@@ -86,6 +88,26 @@ Exemplo, só os apps:
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/brenowiler/b1n_omarchy/main/pos-instalacao.sh) --apps --sem-tema --sem-claude --manter
 ```
+
+## Omarchy Spotify
+
+Instalado pelo comando de plugins do próprio Omarchy (`omarchy plugin add`) e atualizado sempre
+que o script roda de novo. Para começar:
+
+1. Clique no **ícone do Spotify** no lado esquerdo da barra (ou `Super + Shift + M`).
+2. Escolha **Set up and continue** e depois **Log in with Spotify**: o login termina no navegador,
+   na página do próprio Spotify.
+
+`Super + Shift + M` abre o player completo, no lugar do app Música do Omarchy. A senha fica só no
+site do Spotify; a sessão salva vai para o chaveiro do GNOME.
+
+Remover por completo (o desinstalador do próprio plugin):
+
+```bash
+cd "$HOME" && "$HOME/.config/omarchy/plugins/quickshell.spotify/scripts/uninstall.sh"
+```
+
+Depois, rode o script com `--sem-spotify` para devolver o atalho ao app Música.
 
 ## Dock: minimizar como no GNOME (opcional)
 

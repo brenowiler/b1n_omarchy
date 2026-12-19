@@ -28,6 +28,7 @@
 #   --apps        instala os apps abaixo sem perguntar
 #   --sem-apps    não instala os apps
 #   --sem-sefaz   não instala o Monitor SEFAZ (instalado por padrão)
+#   --sem-spotify não instala o Omarchy Spotify (instalado por padrão)
 #   --borda-original  volta a borda da janela em foco à cor do tema
 #                     (por padrão ela fica discreta: branco-gelo a 35%)
 #   --com-suspensao   devolve a suspensão/hibernação padrão do Omarchy
@@ -55,6 +56,11 @@
 # NF-e, NFC-e, CT-e, MDF-e, NFS-e e outros documentos por estado
 # (github.com/brenowiler/omarchy-monitor-sefaz). Instalado por padrão; se já
 # estiver instalado, só é atualizado.
+#
+# Omarchy Spotify: plugin com o Spotify dentro do shell do Omarchy (cerca de
+# 60 MB de memória, contra uns 950 MB do app oficial), mini player na barra e
+# cores do tema (github.com/stappmus/Omarchy-Spotify). Precisa de Spotify
+# Premium. Super+Shift+M passa a abrir o player dele no lugar do app Música.
 #
 # Sempre grava o atalho Super+Shift+V, que digita o que está copiado
 # (para apps e campos que não aceitam colar).
@@ -130,7 +136,7 @@ b1n_arquivo() { # caminho-no-repo destino modo
     rm -f "$tmp"
 }
 
-LAYOUT=keep THEME=1 THEME_NAME=europa CLAUDE="" APPS="" BORDER=1 SLEEP=0 SEFAZ=1
+LAYOUT=keep THEME=1 THEME_NAME=europa CLAUDE="" APPS="" BORDER=1 SLEEP=0 SEFAZ=1 SPOTIFY=1
 DOCK_GNOME=0 NOTAS=1 FONTES=1 TECLADO=1 TELA=1
 for arg in "$@"; do
     case $arg in
@@ -148,6 +154,7 @@ for arg in "$@"; do
         --apps)                 APPS=1 ;;
         --sem-apps)             APPS=0 ;;
         --sem-sefaz)            SEFAZ=0 ;;
+        --sem-spotify)          SPOTIFY=0 ;;
         --dock-gnome)           DOCK_GNOME=1 ;;
         --sem-dock-gnome)       DOCK_GNOME=0 ;;
         --sem-notas)            NOTAS=0 ;;
@@ -155,7 +162,7 @@ for arg in "$@"; do
         --manter-teclado)       TECLADO=0 ;;
         --manter-tela)          TELA=0 ;;
         -h|--help)
-            echo "uso: pos-instalacao.sh [--tudo] [--flutuante | --tiling | --manter] [--sem-tema] [--europa | --hakr] [--claude | --sem-claude] [--apps | --sem-apps] [--sem-sefaz] [--borda-original] [--com-suspensao] [--dock-gnome | --sem-dock-gnome] [--sem-notas] [--sem-fontes] [--manter-teclado] [--manter-tela]"
+            echo "uso: pos-instalacao.sh [--tudo] [--flutuante | --tiling | --manter] [--sem-tema] [--europa | --hakr] [--claude | --sem-claude] [--apps | --sem-apps] [--sem-sefaz] [--sem-spotify] [--borda-original] [--com-suspensao] [--dock-gnome | --sem-dock-gnome] [--sem-notas] [--sem-fontes] [--manter-teclado] [--manter-tela]"
             exit 0 ;;
         *) die "opção desconhecida: $arg (use --help)" ;;
     esac
@@ -746,6 +753,80 @@ if (( SEFAZ )); then
     fi
 fi
 
+# ----------------------------------------------------------- Omarchy Spotify
+# Pelo próprio comando de plugins do Omarchy, como o README do projeto manda.
+# O widget vai para a barra (lado esquerdo, o padrão dele); no primeiro clique
+# ele pede "Set up and continue" e o login do Spotify termina no navegador.
+SPOT_URL="https://github.com/stappmus/Omarchy-Spotify.git"
+SPOT_ID="quickshell.spotify"
+SPOT_DIR="$HOME/.config/omarchy/plugins/$SPOT_ID"
+SPOT_PENDENTE="${XDG_STATE_HOME:-$HOME/.local/state}/b1n_omarchy/spotify-fora-da-barra"
+SPOT_BEGIN="-- >>> b1n_omarchy: spotify"
+SPOT_END="-- <<< b1n_omarchy: spotify"
+
+spotify_na_barra() {
+    if (( IN_SESSION )) && omarchy-bar put "$SPOT_ID" >/dev/null 2>&1; then
+        rm -f "$SPOT_PENDENTE"
+        return 0
+    fi
+    mkdir -p "${SPOT_PENDENTE%/*}" && : > "$SPOT_PENDENTE"
+    return 1
+}
+
+if (( SPOTIFY )); then
+    step "Omarchy Spotify (Spotify leve dentro do Omarchy, precisa de Premium)"
+    printf '  %s%s%s\n' "$c_dim" "$SPOT_URL" "$c_off"
+    instalado=0
+    if ! have omarchy-plugin-add; then
+        warn "este Omarchy não tem plugins (precisa do 4.x): atualize com omarchy-update"
+    elif [[ -d $SPOT_DIR/.git ]]; then
+        instalado=1
+        antes=$(git -C "$SPOT_DIR" rev-parse HEAD 2>/dev/null || true)
+        if omarchy-plugin-update "$SPOT_ID" --yes >/dev/null 2>&1; then
+            if [[ $(git -C "$SPOT_DIR" rev-parse HEAD 2>/dev/null) != "$antes" ]]; then
+                # o serviço do plugin só carrega o código novo com o shell reiniciado
+                if (( IN_SESSION )) && have omarchy-restart-shell; then
+                    omarchy-restart-shell >/dev/null 2>&1 || true
+                fi
+                ok "atualizado para a versão $(jq -r .version "$SPOT_DIR/manifest.json" 2>/dev/null)"
+            else
+                ok "já instalado e em dia (versão $(jq -r .version "$SPOT_DIR/manifest.json" 2>/dev/null))"
+            fi
+        else
+            warn "não atualizou (sem internet ou com alterações locais): omarchy plugin update $SPOT_ID"
+        fi
+        if [[ -e $SPOT_PENDENTE ]]; then
+            if spotify_na_barra; then ok "colocado na barra"
+            else warn "abra a sessão gráfica e rode de novo para pôr na barra"; fi
+        fi
+    elif omarchy-plugin-add "$SPOT_URL" --yes >/dev/null 2>&1; then
+        instalado=1
+        if spotify_na_barra; then
+            ok "instalado e na barra (ícone do Spotify à esquerda)"
+        else
+            ok "instalado; vai para a barra quando o script rodar dentro da sessão gráfica"
+        fi
+    else
+        warn "não instalou (veja se há internet); tente: omarchy plugin add $SPOT_URL --enable"
+    fi
+
+    # Super + Shift + M abre o player completo dele, no lugar do app Música
+    if (( instalado )) && [[ -f $BINDINGS ]]; then
+        sed -i "/^$SPOT_BEGIN\$/,/^$SPOT_END\$/d" "$BINDINGS"
+        cat >> "$BINDINGS" <<SPOTIFY
+$SPOT_BEGIN
+hl.unbind("SUPER + SHIFT + M") -- antes: Música
+o.bind("SUPER + SHIFT + M", "Omarchy Spotify", "omarchy shell -q quickshell.spotify.player toggleFullPlayer")
+$SPOT_END
+SPOTIFY
+        if (( IN_SESSION )); then hyprctl reload >/dev/null 2>&1 || true; fi
+        ok "Super + Shift + M abre o Spotify"
+    fi
+elif [[ -f $BINDINGS ]]; then
+    # sem o plugin, o atalho volta ao app Música do Omarchy
+    sed -i "/^$SPOT_BEGIN\$/,/^$SPOT_END\$/d" "$BINDINGS"
+fi
+
 # ------------------------------------------------------------------- energia
 # Sem suspensão nem hibernação: o computador nunca dorme sozinho. O bloqueio
 # por inatividade do Omarchy (~/.config/omarchy/shell.json) continua valendo.
@@ -974,6 +1055,7 @@ fi
 step "Pronto"
 cat <<EOF
   Trocar de tema:            Super + Ctrl + Shift + Espaço
+  Spotify:                   Super + Shift + M · ícone à esquerda na barra (primeiro clique: login)
   Notas adesivas:            Super + N nota nova · Super + Alt + N todas
   Áreas de trabalho:         Super + 1…9 vai · Super + Shift + 1…9 leva a janela
   Layout só desta área:      Super + L  (tiling → flutuante → rolagem)
