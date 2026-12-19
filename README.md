@@ -98,6 +98,11 @@ que o script roda de novo. Para começar:
 2. Escolha **Set up and continue** e depois **Log in with Spotify**: o login termina no navegador,
    na página do próprio Spotify.
 
+O script também instala o **Rust** (`rust`), porque o plugin compila no próprio PC a parte que
+toca o áudio (o download pronto só é aceito com o GitHub CLI logado). Sem ele, o login para em
+*"Spotify sign-in support could not be installed"*. A compilação acontece no primeiro
+**Set up and continue** e leva alguns minutos.
+
 `Super + Shift + M` abre o player completo, no lugar do app Música do Omarchy. A senha fica só no
 site do Spotify; a sessão salva vai para o chaveiro do GNOME.
 

@@ -810,6 +810,19 @@ if (( SPOTIFY )); then
         warn "não instalou (veja se há internet); tente: omarchy plugin add $SPOT_URL --enable"
     fi
 
+    # O plugin só aceita o tocador pronto se conferir a assinatura com o GitHub
+    # CLI logado; senão compila no próprio PC com o Rust (cargo), que o Omarchy
+    # não traz. Sem nenhum dos dois o login falha ("sign-in support could not
+    # be installed"). Com o Rust instalado, a compilação sempre funciona.
+    if (( instalado )) && ! have cargo; then
+        echo "  instalando o Rust para o tocador do Spotify (pede a senha do sudo)…"
+        if have omarchy-pkg-add && omarchy-pkg-add rust; then
+            ok "Rust instalado (o tocador é compilado no primeiro Set up, leva alguns minutos)"
+        else
+            warn "não instalou o Rust: sem ele o login do Spotify falha (omarchy-pkg-add rust)"
+        fi
+    fi
+
     # Super + Shift + M abre o player completo dele, no lugar do app Música
     if (( instalado )) && [[ -f $BINDINGS ]]; then
         sed -i "/^$SPOT_BEGIN\$/,/^$SPOT_END\$/d" "$BINDINGS"
