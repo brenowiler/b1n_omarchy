@@ -1,5 +1,5 @@
 #!/bin/bash
-# b1n_omarchy — dock do Omarchy com o jeito do GNOME e visual de Mac.
+# b1n_omarchy — dock do Omarchy com o jeito do GNOME e o visual do Omarchy.
 #
 # Usa o mecanismo oficial de plugins: clona a dock embutida para
 # ~/.config/omarchy/plugins/$USER.dock (omarchy-plugin-clone) e ajusta a cópia:
@@ -8,9 +8,9 @@
 #   * trazer uma janela pela dock não leva mais a seta do mouse até ela;
 #   * contador de não lidas no ícone, lido do título "(3) WhatsApp" ou do sinal
 #     de contadores do GNOME (Unity LauncherEntry), mesmo com o app minimizado;
-#   * bolinha vermelha quando o app pede atenção e pontinhos por janela
+#   * marca vermelha quando o app pede atenção e pontinhos por janela
 #     (vazados quando a janela está minimizada), como no Dash to Dock;
-#   * ícones maiores e prateleira de vidro arredondada com contorno fino.
+#   * prateleira no padrão do Omarchy: cantos do tema e contorno fino.
 #
 # A cada execução a cópia é refeita a partir da dock atual do Omarchy, então
 # rodar depois do omarchy-update (o gancho post-update faz isso) mantém as
@@ -237,18 +237,20 @@ DEPOIS = ANTES + '''
         z: 2
         height: Math.round(window.iconSize * 0.42)
         width: Math.max(height, b1nText.implicitWidth + Math.round(height * 0.5))
-        radius: height / 2
+        // b1n: no padrão do Omarchy: cantos do tema, cor de urgente, contorno fino
+        radius: Style.cornerRadius
         x: parent.width - width + Math.round(height * 0.3)
         y: -Math.round(height * 0.3)
-        color: "#e5484d"
-        border.width: 1
-        border.color: Util.alpha(Commons.Color.background, 0.6)
+        color: Commons.Color.urgent
+        border.width: Style.normalBorderWidth
+        border.color: Commons.Color.background
 
         Text {
           id: b1nText
           anchors.centerIn: parent
           text: parent.b1nCount > 99 ? "99+" : String(parent.b1nCount)
-          color: "white"
+          color: Commons.Color.background
+          font.family: Style.fontFamily
           font.bold: true
           font.pixelSize: Math.round(parent.height * 0.62)
         }
@@ -257,18 +259,17 @@ DEPOIS = ANTES + '''
 '''
 j = troca(j, ANTES, DEPOIS, "contador de não lidas", essencial=False)
 
-# 3. Visual de Mac (opcional): ícones maiores, prateleira mais redonda com contorno
-j = troca(j, "readonly property int iconSize: Math.round(36 * Style.fontScale)",
-          "readonly property int iconSize: Math.round(44 * Style.fontScale) // b1n: 36 no original",
-          "tamanho dos ícones", essencial=False)
+# 3. Visual do Omarchy (opcional): a prateleira segue o resto do shell, com os
+#    cantos do tema (o arredondamento do Hyprland, reto por padrão) e o
+#    contorno fino na cor de borda dos menus. Ícones no tamanho original.
 ANTES = '''    color: Util.alpha(Commons.Color.background, 0.35)
     radius: Math.round(window.slotSize * 0.2)'''
 DEPOIS = '''    color: Util.alpha(Commons.Color.background, 0.35)
-    // b1n: vidro arredondado com contorno fino, como a dock do Mac
-    radius: Math.round(window.slotSize * 0.32)
-    border.width: 1
-    border.color: Util.alpha(Commons.Color.foreground, 0.18)'''
-j = troca(j, ANTES, DEPOIS, "prateleira de vidro", essencial=False)
+    // b1n: cantos e contorno do tema, como a barra e os menus do Omarchy
+    radius: Style.cornerRadius
+    border.width: Style.normalBorderWidth
+    border.color: Commons.Color.popups.border'''
+j = troca(j, ANTES, DEPOIS, "prateleira no padrão do Omarchy", essencial=False)
 
 # 4. Avisos como no GNOME (opcionais): pontinhos por janela, aviso de quem
 #    pede atenção e contador vindo do sinal de badges (Unity LauncherEntry)
@@ -374,7 +375,7 @@ if "function b1nBadgeFor" in d:
               "contador do sinal de badges", essencial=False)
     j = troca(j, "        readonly property int b1nCount: window.dock && appSlot.modelData ? window.dock.b1nUnread(appSlot.modelData) : 0\n        visible: b1nCount > 0\n",
               "        readonly property int b1nCount: window.dock && appSlot.modelData ? window.dock.b1nUnread(appSlot.modelData) : 0\n"
-              "        // sem número, mas pedindo atenção: só a bolinha vermelha\n"
+              "        // sem número, mas pedindo atenção: só a marca vermelha\n"
               "        readonly property bool b1nUrgent: b1nCount === 0 && !!window.dock && !!appSlot.modelData && window.dock.b1nUrgent(appSlot.modelData)\n"
               "        visible: b1nCount > 0 || b1nUrgent\n",
               "aviso de atenção", essencial=False)
@@ -406,7 +407,7 @@ PONTOS = ANTES + '''
         for (var i = 0; i < wins.length; i++) if (window.dock.b1nIsActive(wins[i])) return true
         return false
       }
-      readonly property int dot: Math.max(4, Math.round(window.iconSize * 0.11))
+      readonly property int dot: Math.max(4, Math.round(window.iconSize * 0.12))
       readonly property int step: dot + Math.max(2, Math.round(dot * 0.7))
       readonly property int length: count > 0 ? count * step - (step - dot) : 0
       readonly property int across: Math.max(0, Math.round((window.iconInset - dot) / 2))
@@ -434,7 +435,7 @@ PONTOS = ANTES + '''
           y: window.vertical ? index * b1nDots.step : 0
           width: b1nDots.dot
           height: b1nDots.dot
-          radius: width / 2
+          radius: Style.cornerRadius > 0 ? width / 2 : 0
           color: hidden ? "transparent" : (b1nDots.focused ? Commons.Color.accent : Commons.Color.foreground)
           border.width: hidden ? 1 : 0
           border.color: Commons.Color.foreground

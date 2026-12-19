@@ -35,9 +35,9 @@
 #   --com-suspensao   devolve a suspensão/hibernação padrão do Omarchy
 #                     (por padrão o script as desliga; o bloqueio por
 #                     inatividade continua de qualquer jeito)
-#   --dock-gnome      dock como a do Mac, que minimiza no clique como no GNOME (padrão)
+#   --dock-gnome      dock no visual do Omarchy que minimiza no clique como no GNOME (padrão)
 #   --sem-dock-gnome  deixa a dock do Omarchy como veio (sem minimizar pelo
-#                     clique, sem contador de não lidas e sem visual de Mac)
+#                     clique, sem contador de não lidas e sem os pontinhos)
 #   --manter-touchpad não deixa o touchpad como o do GNOME (rolagem natural,
 #                     toque duplo arrasta; dois dedos = botão direito já é do Omarchy)
 #   --sem-menu-janela sem o menu da janela no botão direito da barra de título
@@ -46,8 +46,8 @@
 #   --manter-teclado  não troca o teclado para português (ABNT2)
 #   --manter-tela     não mexe na tela (padrão: escala 1x, texto 12px, brilho 100%)
 #
-# Dock (padrão): embaixo, sempre visível, vidro arredondado e ícones maiores,
-# como a do Mac. Clicar no ícone do app em foco minimiza, como no GNOME;
+# Dock (padrão): embaixo, sempre visível, no visual do Omarchy (cantos do tema,
+# contorno fino), com pontinhos por janela. Clicar no ícone do app em foco minimiza, como no GNOME;
 # clicar de novo traz de volta. Minimizar também pelo − da barra de título,
 # Super+H ou Super+M. WhatsApp, Discord e afins mostram as não lidas no ícone.
 # É um clone da dock oficial (omarchy-plugin-clone), refeito sozinho depois
@@ -1139,7 +1139,7 @@ MENUJANELA
 fi
 
 # ---------------------------------------------------------------------- dock
-# Dock como a do Mac (embaixo, sempre visível, vidro) com o clique do GNOME:
+# Dock no visual do Omarchy (embaixo, sempre visível) com o clique do GNOME:
 # clicar no ícone do app em foco minimiza, clicar de novo traz de volta.
 # O b1n-dock-gnome clona a dock oficial (omarchy-plugin-clone) e ajusta a
 # cópia; os ganchos refazem a cópia depois de cada omarchy-update (ela acompanha
@@ -1149,12 +1149,13 @@ MIN_END="-- <<< b1n_omarchy: minimizar"
 HOOKS="$HOME/.config/omarchy/hooks"
 DOCK_MARCA='$HOME/.config/omarchy/plugins/${USER:-$(id -un)}.dock/.b1n-dock-gnome'
 if (( DOCK_GNOME )); then
-    step "Dock: minimizar como no GNOME, visual de Mac"
+    step "Dock: minimizar e avisos como no GNOME, visual do Omarchy"
     if have omarchy-dock; then
         omarchy-dock position bottom >/dev/null 2>&1 || true
         omarchy-dock visibility always >/dev/null 2>&1 || true
-        omarchy-dock background glassy >/dev/null 2>&1 || true
-        ok "embaixo, sempre visível, fundo de vidro"
+        # fundo do Omarchy: vidro com janela na área, transparente na área vazia
+        omarchy-dock background auto >/dev/null 2>&1 || true
+        ok "embaixo, sempre visível, fundo no padrão do Omarchy"
     fi
 
     sed -i "/^$MIN_BEGIN\$/,/^$MIN_END\$/d" "$BINDINGS"

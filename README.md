@@ -20,7 +20,7 @@ continuam (`Super + 1…9`).
 | **Colar digitando** | `Super + Shift + V` digita o que está copiado, para apps que não aceitam colar |
 | **Sem suspensão** | o computador nunca suspende nem hiberna (nem ao fechar a tampa); o bloqueio por inatividade continua; perfil de energia *desempenho* na tomada |
 | **Sem tiling** | todas as janelas abrem flutuando, em cascata, com barra de título e botões de **minimizar, maximizar e fechar** |
-| **Dock do GNOME com cara de Mac** | clicar no ícone do app em foco **minimiza**, clicar de novo traz de volta; `Super + H` também minimiza; **não lidas** e pedidos de atenção no ícone, pontinhos por janela (vazados = minimizada), como no GNOME; dock embaixo, sempre visível, vidro arredondado e ícones maiores |
+| **Dock do GNOME no visual do Omarchy** | clicar no ícone do app em foco **minimiza**, clicar de novo traz de volta; `Super + H` também minimiza; **não lidas** e pedidos de atenção no ícone, pontinhos por janela (vazados = minimizada), como no GNOME; dock embaixo e sempre visível, com os cantos e o contorno do tema do Omarchy |
 | **Apps web melhores** | nos apps de login separado (WhatsApp Trabalho, Outlook e Teams), links para fora do site abrem no navegador já logado e notificações, microfone, câmera e área de transferência vêm liberados; corretor em português em todos |
 | **Notas adesivas** | [Sticky Notes](https://github.com/vixalien/sticky) (Flatpak): `Super + N` abre uma nota nova a qualquer momento, `Super + Alt + N` mostra todas |
 | **Fontes para documentos** | as da Microsoft (Arial, Times New Roman, Verdana…, `ttf-ms-fonts` do AUR), as compatíveis (Liberation, Carlito = Calibri, Caladea = Cambria) e as do Google mais comuns (Roboto, Open Sans, Lato, Montserrat, Noto) |
@@ -151,8 +151,8 @@ está em foco, o clique continua trazendo a janela para a frente.
 | `Super + H` ou `Super + M` | minimiza a janela em foco |
 | Botão − da barra de título | minimiza |
 | Número vermelho no ícone | mensagens não lidas (lido do título da janela, ex.: “(3) WhatsApp”) |
-| Pontinhos debaixo do ícone | um por janela aberta (até 4); na cor de destaque quando o app está em foco; **vazado = minimizada** |
-| Bolinha vermelha sem número | o app está **pedindo atenção** (chegou algo), mesmo minimizado |
+| Marcas debaixo do ícone | uma por janela aberta (até 4); na cor de destaque quando o app está em foco; **vazada = minimizada**. Retas como o resto do Omarchy (redondas se você arredondar as janelas no Hyprland) |
+| Marca vermelha sem número | o app está **pedindo atenção** (chegou algo), mesmo minimizado |
 
 Os avisos seguem o jeito do GNOME (Dash to Dock): o número vem do título da janela (“(3) WhatsApp”,
 como fazem os apps web) **ou** do sinal de contadores que o GNOME usa (`com.canonical.Unity.LauncherEntry`,
