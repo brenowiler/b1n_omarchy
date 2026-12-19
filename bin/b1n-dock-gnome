@@ -6,7 +6,10 @@
 #   * clicar no ícone do app que está em foco minimiza as janelas dele nesta
 #     área de trabalho; clicar de novo traz todas de volta (como no GNOME);
 #   * trazer uma janela pela dock não leva mais a seta do mouse até ela;
-#   * contador de não lidas no ícone, lido do título "(3) WhatsApp";
+#   * contador de não lidas no ícone, lido do título "(3) WhatsApp" ou do sinal
+#     de contadores do GNOME (Unity LauncherEntry), mesmo com o app minimizado;
+#   * bolinha vermelha quando o app pede atenção e pontinhos por janela
+#     (vazados quando a janela está minimizada), como no Dash to Dock;
 #   * ícones maiores e prateleira de vidro arredondada com contorno fino.
 #
 # A cada execução a cópia é refeita a partir da dock atual do Omarchy, então
@@ -266,6 +269,182 @@ DEPOIS = '''    color: Util.alpha(Commons.Color.background, 0.35)
     border.width: 1
     border.color: Util.alpha(Commons.Color.foreground, 0.18)'''
 j = troca(j, ANTES, DEPOIS, "prateleira de vidro", essencial=False)
+
+# 4. Avisos como no GNOME (opcionais): pontinhos por janela, aviso de quem
+#    pede atenção e contador vindo do sinal de badges (Unity LauncherEntry)
+#    que Telegram, Thunderbird, Signal e outros mandam, mesmo minimizados.
+d = troca(d, "        address: toplevels[i].address,\n        toplevel: toplevel\n",
+          "        address: toplevels[i].address,\n        hypr: toplevels[i], // b1n: pedido de atenção\n        toplevel: toplevel\n",
+          "janela do Hyprland na lista", essencial=False)
+
+AVISOS = r'''  // >>> b1n: avisos na dock como no GNOME
+  // Pede atenção (urgent do Hyprland): o app quer você, mesmo minimizado.
+  function b1nUrgent(item) {
+    if (!item || !item.windows) return false
+    for (var i = 0; i < item.windows.length; i++) {
+      try { if (item.windows[i].hypr && item.windows[i].hypr.urgent === true) return true } catch (e) {}
+    }
+    return false
+  }
+
+  // Contadores do sinal com.canonical.Unity.LauncherEntry, por app.
+  property var b1nBadges: ({})
+  property string b1nSigApp: ""
+  property string b1nSigKey: ""
+
+  function b1nBadgeId(text) {
+    var id = String(text || "").toLowerCase().replace(/^application:\/\//, "")
+    return id.replace(/\.desktop$/, "")
+  }
+
+  function b1nSetBadge(app, field, value) {
+    if (!app) return
+    var all = Object.assign({}, root.b1nBadges)
+    var badge = Object.assign({ count: 0, visible: false }, all[app] || {})
+    badge[field] = value
+    all[app] = badge
+    root.b1nBadges = all
+  }
+
+  function b1nParse(line) {
+    var m
+    if (/^(signal|method|error) /.test(line)) {
+      root.b1nSigApp = ""
+      root.b1nSigKey = ""
+      if (line.indexOf("interface=com.canonical.Unity.LauncherEntry") >= 0 && line.indexOf("member=Update") >= 0)
+        root.b1nSigApp = "?"
+      return
+    }
+    if (!root.b1nSigApp) return
+    if (root.b1nSigApp === "?") {
+      m = /^\s*string "([^"]*)"/.exec(line)
+      if (m) root.b1nSigApp = root.b1nBadgeId(m[1])
+      return
+    }
+    m = /^\s*string "([^"]*)"/.exec(line)
+    if (m) { root.b1nSigKey = m[1]; return }
+    m = /^\s*variant\s+(\S+)\s+(\S+)/.exec(line)
+    if (!m) return
+    if (root.b1nSigKey === "count") root.b1nSetBadge(root.b1nSigApp, "count", parseInt(m[2], 10) || 0)
+    else if (root.b1nSigKey === "count-visible") root.b1nSetBadge(root.b1nSigApp, "visible", m[2] === "true")
+    root.b1nSigKey = ""
+  }
+
+  function b1nBadgeFor(item) {
+    if (!item) return 0
+    // o id do app e o appId das janelas, como vieram e sem o ".desktop"
+    var names = [item.key]
+    for (var i = 0; item.windows && i < item.windows.length; i++) {
+      var t = item.windows[i].toplevel
+      if (t && t.appId) names.push(t.appId)
+    }
+    var ids = []
+    for (var n = 0; n < names.length; n++) {
+      ids.push(String(names[n] || "").toLowerCase())
+      ids.push(root.b1nBadgeId(names[n]))
+    }
+    for (var k = 0; k < ids.length; k++) {
+      var badge = root.b1nBadges[ids[k]]
+      if (badge && badge.visible && badge.count > 0) return badge.count
+    }
+    return 0
+  }
+
+  Process {
+    id: b1nBadgeWatch
+    command: ["dbus-monitor", "--session", "type='signal',interface='com.canonical.Unity.LauncherEntry'"]
+    running: true
+    stdout: SplitParser { onRead: function(line) { root.b1nParse(line) } }
+    onExited: b1nBadgeRetry.restart()
+  }
+
+  Timer {
+    id: b1nBadgeRetry
+    interval: 5000
+    onTriggered: b1nBadgeWatch.running = true
+  }
+  // <<< b1n
+
+  function activate(item) {'''
+d = troca(d, "  function activate(item) {", AVISOS, "avisos na dock", essencial=False)
+if "function b1nBadgeFor" in d:
+    # o contador do ícone soma o "(3)" do título com o do sinal de badges
+    d = troca(d, "      if (m) total += parseInt(m[1], 10)\n    }\n    return total\n",
+              "      if (m) total += parseInt(m[1], 10)\n    }\n    return Math.max(total, root.b1nBadgeFor(item))\n",
+              "contador do sinal de badges", essencial=False)
+    j = troca(j, "        readonly property int b1nCount: window.dock && appSlot.modelData ? window.dock.b1nUnread(appSlot.modelData) : 0\n        visible: b1nCount > 0\n",
+              "        readonly property int b1nCount: window.dock && appSlot.modelData ? window.dock.b1nUnread(appSlot.modelData) : 0\n"
+              "        // sem número, mas pedindo atenção: só a bolinha vermelha\n"
+              "        readonly property bool b1nUrgent: b1nCount === 0 && !!window.dock && !!appSlot.modelData && window.dock.b1nUrgent(appSlot.modelData)\n"
+              "        visible: b1nCount > 0 || b1nUrgent\n",
+              "aviso de atenção", essencial=False)
+    j = troca(j, "        height: Math.round(window.iconSize * 0.42)\n",
+              "        height: Math.round(window.iconSize * (b1nUrgent ? 0.26 : 0.42))\n",
+              "tamanho do aviso de atenção", essencial=False)
+    j = troca(j, "          text: parent.b1nCount > 99 ? \"99+\" : String(parent.b1nCount)\n",
+              "          visible: !parent.b1nUrgent\n          text: parent.b1nCount > 99 ? \"99+\" : String(parent.b1nCount)\n",
+              "texto do aviso de atenção", essencial=False)
+
+# Pontinhos debaixo do ícone, um por janela (até 4), na cor de destaque quando
+# o app está em foco e vazados quando a janela está minimizada.
+ANTES = '''      Behavior on scale { NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
+    }
+'''
+PONTOS = ANTES + '''
+    // >>> b1n: um pontinho por janela; vazado = minimizada
+    Item {
+      id: b1nDots
+      readonly property var wins: {
+        var all = appSlot.modelData && appSlot.modelData.windows ? appSlot.modelData.windows : []
+        var open = [], hidden = []
+        for (var i = 0; i < all.length; i++) (all[i].minimized ? hidden : open).push(all[i])
+        return open.concat(hidden)
+      }
+      readonly property int count: Math.min(wins.length, 4)
+      readonly property bool focused: {
+        if (!window.dock || !window.dock.b1nIsActive) return false
+        for (var i = 0; i < wins.length; i++) if (window.dock.b1nIsActive(wins[i])) return true
+        return false
+      }
+      readonly property int dot: Math.max(4, Math.round(window.iconSize * 0.11))
+      readonly property int step: dot + Math.max(2, Math.round(dot * 0.7))
+      readonly property int length: count > 0 ? count * step - (step - dot) : 0
+      readonly property int across: Math.max(0, Math.round((window.iconInset - dot) / 2))
+
+      visible: count > 0
+      z: 1
+      width: window.vertical ? dot : length
+      height: window.vertical ? length : dot
+      x: !window.vertical ? window.leftInset + window.iconInset + Math.round((window.iconSize - length) / 2)
+        : window.position === "left" ? window.leftInset + across
+        : window.leftInset + window.iconInset + window.iconSize + across
+      y: window.vertical ? window.topInset + window.iconInset + Math.round((window.iconSize - length) / 2)
+        : window.position === "top" ? window.topInset + across
+        : window.topInset + window.iconInset + window.iconSize + across
+      transform: Translate {
+        x: window.vertical ? 0 : appSlot.displayedShift
+        y: window.vertical ? appSlot.displayedShift : 0
+      }
+
+      Repeater {
+        model: b1nDots.count
+        Rectangle {
+          readonly property bool hidden: !!b1nDots.wins[index] && b1nDots.wins[index].minimized
+          x: window.vertical ? 0 : index * b1nDots.step
+          y: window.vertical ? index * b1nDots.step : 0
+          width: b1nDots.dot
+          height: b1nDots.dot
+          radius: width / 2
+          color: hidden ? "transparent" : (b1nDots.focused ? Commons.Color.accent : Commons.Color.foreground)
+          border.width: hidden ? 1 : 0
+          border.color: Commons.Color.foreground
+          opacity: hidden ? 0.8 : 1
+        }
+      }
+    }
+    // <<< b1n
+'''
+j = troca(j, ANTES, PONTOS, "pontinhos das janelas", essencial=False)
 
 dock.write_text(d)
 janela.write_text(j)
