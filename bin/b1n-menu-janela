@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
-"""Botão direito na barra de título abre o menu da janela, como no GNOME.
+"""Menu da janela, como o Alt + Espaço do GNOME.
 
-O Omarchy chama este comando a cada clique com o botão direito (o atalho não
-consome o clique, então os apps continuam recebendo o botão direito normal).
-Se a seta estiver sobre a barra de título de uma janela flutuante, mostra o
-menu: minimizar, maximizar, encaixar no tiling, fixar em todas as áreas,
-mover para outra área e fechar. Fora da barra, não faz nada.
+Mostra o menu da janela: minimizar, maximizar, encaixar no tiling (ou soltar
+dele), fixar em todas as áreas, mover para outra área e fechar.
 
-  b1n-menu-janela            usa a posição da seta (o que o atalho faz)
-  b1n-menu-janela ENDEREÇO   abre o menu da janela indicada (ex.: 0x1234abcd)
+  b1n-menu-janela --ativa    janela em foco (o que o atalho de teclado faz)
+  b1n-menu-janela            janela cuja barra de título está sob a seta
+  b1n-menu-janela ENDEREÇO   janela indicada (ex.: 0x1234abcd)
 """
 import json
 import subprocess
@@ -73,7 +71,7 @@ def opcoes(c):
     itens = [
         ("−\tMinimizar", "minimizar"),
         ("□\tRestaurar" if maximizada else "□\tMaximizar", "maximizar"),
-        ("◫\tEncaixar no tiling", "encaixar"),
+        ("◫\tEncaixar no tiling", "encaixar") if c.get("floating") else ("◫\tSoltar do tiling (flutuante)", "flutuar"),
         ("◆\tNão fixar em todas as áreas" if c.get("pinned") else "◆\tFixar em todas as áreas (sempre visível)", "fixar"),
     ]
     itens += [(f"→\tMover para a área {n}", f"area:{n}") for n in AREAS if n != area]
@@ -89,6 +87,8 @@ def executar(acao, endereco):
         despachar(f'hl.dsp.window.fullscreen({{ mode = "maximized", action = "toggle", {alvo} }})')
     elif acao == "encaixar":
         subprocess.run(["omarchy-hyprland-window-tile", endereco])
+    elif acao == "flutuar":
+        despachar(f'hl.dsp.window.float({{ action = "on", {alvo} }})')
     elif acao == "fixar":
         despachar(f"hl.dsp.window.pin({{ {alvo} }})")
     elif acao.startswith("area:"):
@@ -118,7 +118,10 @@ def escolher(c, itens):
 
 def main():
     clients = hypr_json("clients")
-    if len(sys.argv) > 1:
+    if sys.argv[1:] == ["--ativa"]:
+        ativa = hypr_json("activewindow") or {}
+        c = next((c for c in clients or [] if c.get("address") == ativa.get("address")), None)
+    elif len(sys.argv) > 1:
         c = next((c for c in clients or [] if c.get("address") == sys.argv[1]), None)
     else:
         pos = hypr_json("cursorpos") or {}

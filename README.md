@@ -24,7 +24,7 @@ continuam (`Super + 1…9`).
 | **Apps web melhores** | nos apps de login separado (WhatsApp Trabalho, Outlook e Teams), links para fora do site abrem no navegador já logado e notificações, microfone, câmera e área de transferência vêm liberados; corretor em português em todos |
 | **Notas adesivas** | [Sticky Notes](https://github.com/vixalien/sticky) (Flatpak): `Super + N` abre uma nota nova a qualquer momento, `Super + Alt + N` mostra todas |
 | **Fontes para documentos** | as da Microsoft (Arial, Times New Roman, Verdana…, `ttf-ms-fonts` do AUR), as compatíveis (Liberation, Carlito = Calibri, Caladea = Cambria) e as do Google mais comuns (Roboto, Open Sans, Lato, Montserrat, Noto) |
-| **Botão direito como no GNOME** | botão direito na **barra de título** abre o menu da janela (minimizar, maximizar, encaixar, fixar em todas as áreas, mover para outra área, fechar); no touchpad, clicar ou tocar com **dois dedos** é o botão direito, com rolagem natural e toque duplo para arrastar, como no b1n do GNOME |
+| **Botão direito como no GNOME** | **`Alt + Espaço`** abre o menu da janela em foco (minimizar, maximizar, encaixar, fixar em todas as áreas, mover para outra área, fechar); o **botão direito** fica com os apps e o Files (Abrir com, Recortar, Copiar, Colar, Propriedades); no touchpad, clicar ou tocar com **dois dedos** é o botão direito, com rolagem natural e toque duplo para arrastar, como no b1n do GNOME |
 | **Teclado ABNT2** | português do Brasil, com Ç (`~/.config/omarchy/keyboard-layouts`) |
 | **Tela** | tela integrada em escala **1x**, texto em **12px** e brilho em **100%** (o mesmo que o painel de tela do Omarchy) |
 
@@ -81,7 +81,7 @@ Ou escolha direto com as opções:
 | `--com-suspensao` | devolve a suspensão/hibernação padrão do Omarchy |
 | `--sem-dock-gnome` | deixa a dock do Omarchy como veio (e desfaz a dock b1n, se já estava) |
 | `--manter-touchpad` | não deixa o touchpad como o do GNOME (rolagem natural, toque duplo arrasta) |
-| `--sem-menu-janela` | sem o menu da janela no botão direito da barra de título |
+| `--sem-menu-janela` | sem o menu da janela no `Alt + Espaço` |
 | `--sem-notas` | não instala as notas adesivas |
 | `--sem-fontes` | não instala as fontes de documentos |
 | `--manter-teclado` | não troca o teclado para português |
@@ -233,21 +233,23 @@ Para voltar ao padrão: rode o script com `--com-suspensao`.
 
 ## Janelas sem tiling
 
-Botão direito na barra de título abre o menu da janela, como no GNOME:
+`Alt + Espaço` abre o menu da janela em foco, como no GNOME (com o ditado do Omarchy instalado,
+que já usa `Alt + Espaço`, o menu fica em `Alt + F3`):
 
 | Item | |
 |---|---|
 | Minimizar | vai para a dock |
 | Maximizar / Restaurar | o mesmo que □ ou o duplo clique na barra |
-| Encaixar no tiling | o mesmo que ◫ |
+| Encaixar no tiling / Soltar do tiling | o mesmo que ◫ / `Super + T` |
 | Fixar em todas as áreas | a janela fica visível em todas as áreas de trabalho, por cima |
 | Mover para a área N | leva a janela para outra área sem trocar de área |
 | Fechar | o mesmo que × |
 
-O menu é o `~/.local/bin/b1n-menu-janela`, chamado a cada botão direito por um atalho que não
-consome o clique: dentro das janelas, o botão direito continua indo para o app (menus do
-Arquivos, do navegador etc.). Apps que desenham a própria barra (Chrome, apps GTK como o
-Arquivos) não têm a barra do Omarchy e ficam com o menu deles.
+O menu é o `~/.local/bin/b1n-menu-janela --ativa`. Ele não fica mais no botão direito da barra
+de título: o plugin de barra do Omarchy só trata o botão esquerdo, e o atalho global de botão
+direito que fazia isso atrapalhava o botão direito dos apps, do Files e do touchpad. Agora o
+botão direito é todo dos apps: no Files, botão direito num arquivo dá Abrir com, Recortar,
+Copiar, Colar, Renomear e Propriedades (`Alt + Enter`), como nas outras distros.
 
 O modo flutuante é o do próprio Omarchy, então continua funcionando após `omarchy-update`.
 

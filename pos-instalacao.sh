@@ -40,7 +40,7 @@
 #                     clique, sem contador de não lidas e sem os pontinhos)
 #   --manter-touchpad não deixa o touchpad como o do GNOME (rolagem natural,
 #                     toque duplo arrasta; dois dedos = botão direito já é do Omarchy)
-#   --sem-menu-janela sem o menu da janela no botão direito da barra de título
+#   --sem-menu-janela sem o menu da janela no Alt + Espaço
 #   --sem-notas       não instala as notas adesivas (Sticky Notes)
 #   --sem-fontes      não instala as fontes de documentos (Microsoft e Google)
 #   --manter-teclado  não troca o teclado para português (ABNT2)
@@ -1103,21 +1103,28 @@ if (( TELA )); then
 fi
 
 # ------------------------------------------------------------ menu da janela
-# Botão direito na barra de título abre o menu da janela, como no GNOME
-# (minimizar, maximizar, encaixar, fixar, mover de área, fechar). O plugin de
-# barra de título do Omarchy só trata o botão esquerdo; o atalho abaixo não
-# consome o clique, então os apps continuam recebendo o botão direito.
+# Alt + Espaço abre o menu da janela em foco, como no GNOME (minimizar,
+# maximizar, encaixar ou soltar do tiling, fixar, mover de área, fechar).
+# Antes era o botão direito na barra de título, mas o plugin de barra do
+# Omarchy só trata o botão esquerdo e um atalho global no botão direito
+# atrapalhava o botão direito dos apps, do Files e do touchpad. O bloco antigo
+# é apagado abaixo (mesmas marcas). Com o ditado do Omarchy instalado (ele usa
+# Alt + Espaço), o menu fica em Alt + F3.
 MJ_BEGIN="-- >>> b1n_omarchy: menu da janela"
 MJ_END="-- <<< b1n_omarchy: menu da janela"
 if [[ -f $BINDINGS ]]; then sed -i "/^$MJ_BEGIN\$/,/^$MJ_END\$/d" "$BINDINGS"; fi
 if (( MENU_JANELA )); then
-    step "Botão direito na barra de título: menu da janela"
+    step "Alt + Espaço: menu da janela"
     if b1n_arquivo bin/b1n-menu-janela "$HOME/.local/bin/b1n-menu-janela" 0755 && [[ -f $BINDINGS ]]; then
         antes=""
         if (( IN_SESSION )); then antes=$(hyprctl configerrors 2>/dev/null || true); fi
         cat >> "$BINDINGS" <<MENUJANELA
 $MJ_BEGIN
-o.bind("mouse:273", "Menu da janela (barra de título)", "$HOME/.local/bin/b1n-menu-janela", { non_consuming = true })
+if o.dictation_installed and o.dictation_installed() then
+  o.bind("ALT + F3", "Menu da janela", "$HOME/.local/bin/b1n-menu-janela --ativa")
+else
+  o.bind("ALT + SPACE", "Menu da janela", "$HOME/.local/bin/b1n-menu-janela --ativa")
+end
 $MJ_END
 MENUJANELA
         if (( IN_SESSION )); then
@@ -1126,15 +1133,16 @@ MENUJANELA
             if [[ $depois != "$antes" && -n ${depois//[[:space:]]/} ]]; then
                 sed -i "/^$MJ_BEGIN\$/,/^$MJ_END\$/d" "$BINDINGS"
                 hyprctl reload >/dev/null 2>&1 || true
-                warn "o Hyprland recusou o atalho do botão direito; ficou de fora (rode b1n-menu-janela ENDEREÇO)"
+                warn "o Hyprland recusou o atalho do menu da janela; ficou de fora (rode b1n-menu-janela --ativa)"
             else
-                ok "botão direito na barra: minimizar, maximizar, encaixar, fixar, mover de área, fechar"
+                ok "Alt + Espaço: minimizar, maximizar, encaixar, fixar, mover de área, fechar"
+                ok "botão direito livre para os apps, o Files e o touchpad"
             fi
         else
-            ok "vale no próximo login: botão direito na barra abre o menu da janela"
+            ok "vale no próximo login: Alt + Espaço abre o menu da janela"
         fi
     else
-        warn "não baixou o b1n-menu-janela; o botão direito na barra fica sem menu"
+        warn "não baixou o b1n-menu-janela; fica sem o menu da janela"
     fi
 fi
 
@@ -1213,7 +1221,7 @@ cat <<EOF
                              · painel: Não perturbe, retidas e histórico
   Notas adesivas:            Super + N nota nova · Super + Alt + N todas
   Áreas de trabalho:         Super + 1…9 vai · Super + Shift + 1…9 leva a janela
-  Botão direito:             na barra de título = menu da janela (como no GNOME)
+  Menu da janela:            Alt + Espaço (como no GNOME); botão direito fica com os apps
                              · touchpad: clique ou toque com dois dedos
   Layout só desta área:      Super + L  (tiling → flutuante → rolagem)
   Uma janela solta/encaixa:  Super + T
