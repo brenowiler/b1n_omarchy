@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Pós-instalação do Omarchy: temas Hakr e Europa, Claude Desktop, apps, sem suspensão,
-# notas adesivas, fontes de documentos e teclado ABNT2.
-# O jeito de trabalhar do Omarchy fica como veio: tiling, várias áreas de
-# trabalho e nada de minimizar. Janelas flutuantes e a dock que minimiza
-# como no GNOME só entram se pedidas (--flutuante, --dock-gnome).
+# janelas flutuantes com minimizar, dock que minimiza como no GNOME, clique
+# direito com dois dedos no touchpad, notas adesivas, fontes de documentos e
+# teclado ABNT2. As várias áreas de trabalho do Omarchy continuam.
 #
 #   bash <(curl -fsSL https://raw.githubusercontent.com/brenowiler/b1n_omarchy/main/pos-instalacao.sh)
 #
@@ -11,11 +10,11 @@
 #   bash <(curl -fsSL https://raw.githubusercontent.com/brenowiler/b1n_omarchy/main/pos-instalacao.sh) --tudo
 #
 # Opções (sem opção, pergunta o que fazer):
-#   --tudo        instala tudo sem perguntar (= --claude --apps; o layout não muda)
-#   --flutuante   desliga o tiling: todas as áreas de trabalho com janelas flutuantes
-#                 e barra de título (opcional; por padrão o layout não muda)
+#   --tudo        instala tudo sem perguntar (= --claude --apps)
+#   --flutuante   sem tiling: todas as áreas de trabalho com janelas flutuantes e
+#                 barra de título com minimizar, maximizar e fechar (padrão)
 #   --tiling      volta ao tiling padrão do Omarchy (dwindle) em todas as áreas
-#   --manter      não mexe no layout (é o padrão)
+#   --manter      não mexe no layout
 #   --sem-tema    não reinstala os temas
 #   --europa      aplica o Europa (padrão: grafite, destaque branco-gelo)
 #   --hakr        aplica o Hakr (Gruvbox escuro, papéis de parede 6K com
@@ -35,15 +34,16 @@
 #   --com-suspensao   devolve a suspensão/hibernação padrão do Omarchy
 #                     (por padrão o script as desliga; o bloqueio por
 #                     inatividade continua de qualquer jeito)
-#   --dock-gnome      dock como a do Mac, que minimiza no clique como no GNOME
-#                     (opcional; por padrão a dock do Omarchy fica como veio)
-#   --sem-dock-gnome  tira a dock b1n, se já instalada, e volta à oficial (padrão)
+#   --dock-gnome      dock como a do Mac, que minimiza no clique como no GNOME (padrão)
+#   --sem-dock-gnome  deixa a dock do Omarchy como veio (sem minimizar pelo
+#                     clique, sem contador de não lidas e sem visual de Mac)
+#   --manter-touchpad não liga o clique direito com dois dedos no touchpad
 #   --sem-notas       não instala as notas adesivas (Sticky Notes)
 #   --sem-fontes      não instala as fontes de documentos (Microsoft e Google)
 #   --manter-teclado  não troca o teclado para português (ABNT2)
 #   --manter-tela     não mexe na tela (padrão: escala 1x, texto 12px, brilho 100%)
 #
-# Dock (só com --dock-gnome): embaixo, sempre visível, vidro arredondado e ícones maiores,
+# Dock (padrão): embaixo, sempre visível, vidro arredondado e ícones maiores,
 # como a do Mac. Clicar no ícone do app em foco minimiza, como no GNOME;
 # clicar de novo traz de volta. Minimizar também pelo − da barra de título,
 # Super+H ou Super+M. WhatsApp, Discord e afins mostram as não lidas no ícone.
@@ -141,8 +141,8 @@ b1n_arquivo() { # caminho-no-repo destino modo
     rm -f "$tmp"
 }
 
-LAYOUT=keep THEME=1 THEME_NAME=europa CLAUDE="" APPS="" BORDER=1 SLEEP=0 SEFAZ=1 SPOTIFY=1 OMAPAGER=1
-DOCK_GNOME=0 NOTAS=1 FONTES=1 TECLADO=1 TELA=1
+LAYOUT=floating THEME=1 THEME_NAME=europa CLAUDE="" APPS="" BORDER=1 SLEEP=0 SEFAZ=1 SPOTIFY=1 OMAPAGER=1
+DOCK_GNOME=1 NOTAS=1 FONTES=1 TECLADO=1 TELA=1 TOUCHPAD=1
 for arg in "$@"; do
     case $arg in
         --tudo)                 CLAUDE=${CLAUDE:-1} APPS=${APPS:-1} ;;
@@ -167,8 +167,9 @@ for arg in "$@"; do
         --sem-fontes)           FONTES=0 ;;
         --manter-teclado)       TECLADO=0 ;;
         --manter-tela)          TELA=0 ;;
+        --manter-touchpad)      TOUCHPAD=0 ;;
         -h|--help)
-            echo "uso: pos-instalacao.sh [--tudo] [--flutuante | --tiling | --manter] [--sem-tema] [--europa | --hakr] [--claude | --sem-claude] [--apps | --sem-apps] [--sem-sefaz] [--sem-spotify] [--sem-omapager] [--borda-original] [--com-suspensao] [--dock-gnome | --sem-dock-gnome] [--sem-notas] [--sem-fontes] [--manter-teclado] [--manter-tela]"
+            echo "uso: pos-instalacao.sh [--tudo] [--flutuante | --tiling | --manter] [--sem-tema] [--europa | --hakr] [--claude | --sem-claude] [--apps | --sem-apps] [--sem-sefaz] [--sem-spotify] [--sem-omapager] [--borda-original] [--com-suspensao] [--dock-gnome | --sem-dock-gnome] [--sem-notas] [--sem-fontes] [--manter-teclado] [--manter-tela] [--manter-touchpad]"
             exit 0 ;;
         *) die "opção desconhecida: $arg (use --help)" ;;
     esac
@@ -302,6 +303,30 @@ if (( TECLADO )); then
         ok "teclado: português (ABNT2)${atual:+, no lugar de $atual} · outros layouts: omarchy-setup-keyboard"
         if (( IN_SESSION )); then hyprctl reload >/dev/null 2>&1 || true; fi
     fi
+fi
+
+# ------------------------------------------------------------------ touchpad
+# Clicar com dois dedos = botão direito (o padrão do Omarchy é clicar no canto
+# inferior direito do touchpad). O ajuste é o do manual do Omarchy, gravado em
+# ~/.config/hypr/input.lua; o teclado fica em outro arquivo e não é tocado.
+TP_BEGIN="-- >>> b1n_omarchy: touchpad"
+TP_END="-- <<< b1n_omarchy: touchpad"
+INPUT_LUA="$HOME/.config/hypr/input.lua"
+if (( TOUCHPAD )); then
+    step "Touchpad: clique com dois dedos = botão direito"
+    mkdir -p "$(dirname "$INPUT_LUA")"
+    touch "$INPUT_LUA"
+    sed -i "/^$TP_BEGIN\$/,/^$TP_END\$/d" "$INPUT_LUA"
+    cat >> "$INPUT_LUA" <<TOUCHPAD
+$TP_BEGIN
+-- Clicar com dois dedos = botão direito, em vez do canto inferior direito
+hl.config({ input = { touchpad = { clickfinger_behavior = true } } })
+$TP_END
+TOUCHPAD
+    if (( IN_SESSION )); then hyprctl reload >/dev/null 2>&1 || true; fi
+    ok "clique com dois dedos abre o menu do botão direito (toque com dois dedos também)"
+elif [[ -f $INPUT_LUA ]]; then
+    sed -i "/^$TP_BEGIN\$/,/^$TP_END\$/d" "$INPUT_LUA"
 fi
 
 # -------------------------------------------------------------------- fontes
@@ -973,8 +998,8 @@ LOGIND
 fi
 
 # -------------------------------------------------------------------- layout
-# O layout só muda com --flutuante ou --tiling: por padrão o Omarchy fica
-# como veio (tiling e várias áreas de trabalho).
+# Padrão: janelas flutuantes (com barra de título e minimizar) em todas as
+# áreas de trabalho; --tiling volta ao tiling e --manter não mexe.
 
 # Janelas flutuantes ganham barra de título com minimizar, maximizar e fechar
 # (plugin omarchy-hyprland-titlebars). Minimizar guarda a janela na dock do
@@ -1142,6 +1167,7 @@ cat <<EOF
                              · painel: Não perturbe, retidas e histórico
   Notas adesivas:            Super + N nota nova · Super + Alt + N todas
   Áreas de trabalho:         Super + 1…9 vai · Super + Shift + 1…9 leva a janela
+  Botão direito (touchpad):  clique ou toque com dois dedos
   Layout só desta área:      Super + L  (tiling → flutuante → rolagem)
   Uma janela solta/encaixa:  Super + T
   Bloqueio por inatividade:  tempos em ~/.config/omarchy/shell.json ("idle")
@@ -1150,12 +1176,14 @@ cat <<EOF
 EOF
 if [[ $LAYOUT == floating ]]; then
     cat <<EOF
-  Botões da janela:          −  minimizar  □  maximizar  ◫  encaixar no tiling  ×  fechar
+  Botões da janela:          −  minimizar (vai para a dock)  □  maximizar
+                             ◫  encaixar no tiling  ×  fechar  · duplo clique na barra maximiza
+  Tiling só nesta área:      Super + Alt + L  (organiza as janelas lado a lado)
   Religar o tiling geral:    omarchy-hyprland-workspace-layout-default dwindle
 EOF
 else
     cat <<EOF
-  Sem tiling (opcional):     rode o script com --flutuante
+  Sem tiling:                rode o script com --flutuante
 EOF
 fi
 if (( DOCK_GNOME )); then
@@ -1166,6 +1194,6 @@ if (( DOCK_GNOME )); then
 EOF
 else
     cat <<EOF
-  Minimizar pela dock (opcional): rode o script com --dock-gnome
+  Minimizar pela dock:       rode o script sem --sem-dock-gnome
 EOF
 fi
