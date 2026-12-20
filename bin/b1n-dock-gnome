@@ -11,6 +11,8 @@
 #   * marca vermelha quando o app pede atenção e pontinhos por janela
 #     (vazados quando a janela está minimizada), como no Dash to Dock;
 #   * prateleira no padrão do Omarchy: cantos do tema e contorno fino.
+#   * grade de apps e apps fixados funcionando: a cópia leva a lista de apps
+#     do Omarchy, que ele só entrega aos plugins dele.
 #
 # A cada execução a cópia é refeita a partir da dock atual do Omarchy, então
 # rodar depois do omarchy-update (o gancho post-update faz isso) mantém as
@@ -82,6 +84,16 @@ TMP=$(mktemp -d)
 trap 'rm -rf -- "${TMP:?}"' EXIT
 cp -aL "$ORIGEM/." "$TMP/"
 
+# A cópia é um plugin de usuário, e o Omarchy só entrega a lista de apps
+# (shell.appLibrary) aos plugins dele: sem ela, a grade de apps abre vazia e
+# clicar num app fixado não abre nada. A cópia leva a mesma biblioteca de apps
+# do Omarchy instalado (services/AppLibrary.qml e AppSearch.js).
+SERVICOS="$(dirname "$(dirname "$ORIGEM")")/services"
+if [[ -f $SERVICOS/AppLibrary.qml && -f $SERVICOS/AppSearch.js ]]; then
+    cp -L "$SERVICOS/AppLibrary.qml" "$TMP/B1nAppLibrary.qml"
+    cp -L "$SERVICOS/AppSearch.js" "$TMP/AppSearch.js"
+fi
+
 if ! python3 -I - "$TMP" <<'PY'
 import pathlib, sys
 
@@ -98,6 +110,16 @@ def troca(texto, antes, depois, nome, essencial=True):
         print(f"b1n-dock-gnome: ajuste opcional pulado: {nome}", file=sys.stderr)
         return texto
     return texto.replace(antes, depois)
+
+# 0. Lista de apps própria quando o Omarchy não entrega a dele (essencial se
+#    a biblioteca foi copiada; sem ela, a cópia fica como a dock oficial)
+if (base / "B1nAppLibrary.qml").exists():
+    d = troca(d, "  readonly property var appLibrary: shell ? shell.appLibrary : null\n",
+              """  // >>> b1n: plugin de usuário não recebe shell.appLibrary; usa a própria cópia
+  readonly property var appLibrary: shell && shell.appLibrary && shell.appLibrary.dockClickMode ? shell.appLibrary : b1nApps
+  B1nAppLibrary { id: b1nApps }
+  // <<< b1n
+""", "lista de apps")
 
 # 1. Clique como no GNOME (essencial)
 FUNCOES = '''  // >>> b1n: clique no app em foco minimiza; clicar de novo traz tudo de volta
