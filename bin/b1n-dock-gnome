@@ -92,6 +92,8 @@ SERVICOS="$(dirname "$(dirname "$ORIGEM")")/services"
 if [[ -f $SERVICOS/AppLibrary.qml && -f $SERVICOS/AppSearch.js ]]; then
     cp -L "$SERVICOS/AppLibrary.qml" "$TMP/B1nAppLibrary.qml"
     cp -L "$SERVICOS/AppSearch.js" "$TMP/AppSearch.js"
+else
+    echo "b1n-dock-gnome: lista de apps do Omarchy não encontrada em $SERVICOS; a grade de apps pode abrir vazia" >&2
 fi
 
 if ! python3 -I - "$TMP" <<'PY'
