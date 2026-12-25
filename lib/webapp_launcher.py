@@ -10,7 +10,7 @@ nenhum outro programa alcança). Por esse canal:
     de login (Microsoft, Google, Apple) continuam no app;
   * as permissões do site são liberadas a cada abertura (notificações e,
     conforme o app, microfone, câmera e área de transferência), sem o
-    Chrome perguntar.
+    Chrome perguntar. Só quando não há a política b1n-webapps.json.
 
   * links protegidos do Outlook (safelinks) são desembrulhados antes de
     decidir: o do Teams fica no perfil da empresa, os de fora saem.
@@ -37,6 +37,13 @@ from urllib.parse import parse_qs, urlsplit
 # logins que abrem em janela própria e precisam ficar no app
 LOGIN = ["login.microsoftonline.com", "login.live.com", "login.microsoft.com",
          "accounts.google.com", "appleid.apple.com"]
+
+
+# Permissões liberadas por política do navegador (pos-instalacao.sh). Com ela, o
+# canal não mexe em permissões: o Browser.grantPermissions libera o que recebe
+# e REJEITA todo o resto da origem, mesmo o que a política permite.
+POLITICAS = ["/etc/opt/chrome/policies/managed/b1n-webapps.json",
+             "/etc/chromium/policies/managed/b1n-webapps.json"]
 
 
 def argumentos(argv):
@@ -151,6 +158,8 @@ def main():
     manter, permissoes, comando = argumentos(sys.argv[1:])
     if not comando:
         sys.exit("uso: webapp_launcher.py [opções] -- comando do Chrome")
+    if any(os.path.exists(p) for p in POLITICAS):
+        permissoes = []
     # o Chrome lê comandos no descritor 3 e responde no 4
     ler_chrome, escrever_nosso = os.pipe()
     ler_nosso, escrever_chrome = os.pipe()

@@ -197,6 +197,22 @@ Na primeira vez que abrir o WhatsApp Trabalho, leia o QR code com o celular da c
 trabalho (*Aparelhos conectados*). Para remover: menu do Omarchy, *Remove > Web App*, e apague a
 pasta acima.
 
+## Permissões dos apps web
+
+O script libera sozinho o que os apps web precisam, sem o navegador perguntar, em todos os perfis:
+
+| Liberado | Onde |
+|---|---|
+| Notificações, área de transferência, pop-ups, downloads e som automático | Teams, Outlook, WhatsApp, Discord, Claude, ChatGPT, Google Messages e Chrome Remote Desktop |
+| Microfone e câmera | Teams, WhatsApp, Discord, Claude e ChatGPT |
+| Rede local e janelas em outros monitores | Teams, WhatsApp, Discord e Chrome Remote Desktop |
+| Detecção de inatividade (status ausente) | Teams, WhatsApp e Discord |
+
+É uma política do navegador (`/etc/opt/chrome/policies/managed/b1n-webapps.json` e a pasta equivalente do
+Chromium), só para esses endereços; nos outros sites o navegador continua perguntando. Ao
+compartilhar a tela, o Hyprland sempre pergunta qual tela ou janela mostrar. Para desfazer, apague
+o arquivo `b1n-webapps.json` com `sudo` e reabra o navegador.
+
 ## Outlook e Teams de cada empresa (Microsoft 365)
 
 Para cada empresa da lista `CONTAS_365` no script (hoje **Teknisa** e **Sodexo**) são criados

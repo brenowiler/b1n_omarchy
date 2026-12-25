@@ -657,6 +657,55 @@ SELO
     sed -i "s|^Icon=.*|Icon=$nome|" "$desktop"
 }
 
+# Permissões dos apps web, por política do navegador (o mesmo mecanismo que o
+# Omarchy usa para a cor do Chrome). Vale para todos os perfis, os de login
+# separado e o principal, e só para os endereços desta lista; nos outros sites
+# o navegador continua perguntando. Escolher a tela a compartilhar não é uma
+# permissão do Chrome: quem pergunta é o Hyprland, a cada vez.
+politica_webapps() {
+    local tmp dir feito=1
+    tmp=$(mktemp)
+    python3 -I - > "$tmp" <<'POLITICA' || { rm -f "$tmp"; return 1; }
+import json
+TEAMS = ["https://teams.cloud.microsoft", "https://teams.microsoft.com", "https://teams.live.com"]
+OUTLOOK = ["https://outlook.office.com", "https://outlook.office365.com",
+           "https://outlook.cloud.microsoft", "https://outlook.live.com"]
+CHAMADAS = TEAMS + ["https://web.whatsapp.com", "https://discord.com"]
+IA = ["https://claude.ai", "https://chatgpt.com"]
+REMOTO = ["https://remotedesktop.google.com"]
+GMSG = ["https://messages.google.com"]
+SPOTIFY = ["https://open.spotify.com"]
+TODOS = CHAMADAS + OUTLOOK + IA + REMOTO + GMSG
+rede = CHAMADAS + REMOTO          # chamadas e acesso remoto direto na rede local
+print(json.dumps({
+    "NotificationsAllowedForUrls": TODOS,
+    "ClipboardAllowedForUrls": TODOS,
+    "PopupsAllowedForUrls": TODOS,
+    "AutomaticDownloadsAllowedForUrls": TODOS,
+    "AudioCaptureAllowedUrls": CHAMADAS + IA,
+    "VideoCaptureAllowedUrls": CHAMADAS + IA,
+    "AutoplayAllowlist": TODOS + SPOTIFY,
+    "WindowManagementAllowedForUrls": CHAMADAS + REMOTO,
+    "IdleDetectionAllowedForUrls": CHAMADAS,
+    # os três nomes: o Chrome trocou o primeiro pelos outros dois
+    "LocalNetworkAccessAllowedForUrls": rede,
+    "LocalNetworkAllowedForUrls": rede,
+    "LoopbackNetworkAllowedForUrls": rede,
+}, indent=2))
+POLITICA
+    for dir in /etc/opt/chrome /etc/chromium /etc/brave /etc/opt/edge; do
+        # Chrome e Chromium sempre; os outros só se já estiverem no sistema
+        [[ -d $dir || $dir == /etc/opt/chrome || $dir == /etc/chromium ]] || continue
+        dir+=/policies/managed
+        if ! cmp -s "$tmp" "$dir/b1n-webapps.json"; then
+            { [[ -d $dir ]] || sudo install -d -m 0755 "$dir"; } &&
+                sudo install -m 0644 -o root -g root -T "$tmp" "$dir/b1n-webapps.json" || { feito=0; continue; }
+        fi
+    done
+    rm -f "$tmp"
+    (( feito ))
+}
+
 step "Apps"
 echo "  qBittorrent, Firefox, DBeaver, Wireshark, Telegram, VS Code, Chrome Remote Desktop, WhatsApp Trabalho"
 echo "  e Outlook + Teams de: ${CONTAS_365[*]}"
@@ -763,6 +812,12 @@ if (( APPS )); then
         if have omarchy-theme-set-icons; then omarchy-theme-set-icons >/dev/null 2>&1 || true; fi
         gtk-update-icon-cache "$HOME/.local/share/icons/hicolor" >/dev/null 2>&1 || true
         ok "ícones do WhatsApp Trabalho, Outlook e Teams nas cores do tema"
+    fi
+
+    if politica_webapps; then
+        ok "apps web com tudo liberado: notificações, microfone, câmera, área de transferência, pop-ups, downloads e rede local"
+    else
+        warn "não gravou a política de permissões dos apps web (precisa do sudo): o navegador pode perguntar"
     fi
 
     # Corretor em português também no navegador principal, onde rodam os apps
