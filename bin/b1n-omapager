@@ -1,0 +1,289 @@
+#!/bin/bash
+# b1n_omarchy — Omapager com os apps web separados por conta.
+#
+# O Omapager reconhece um app web só pelo endereço do site, igual para o Teams
+# de duas empresas ou para os dois WhatsApp. O lançador b1n-webapp dá a cada
+# login uma pasta temporária própria (b1n-<conta>), e o Chrome manda o caminho
+# dela em toda notificação. Com essa marca, este ajuste faz cada conta ter:
+#   * nome no cartão e no histórico ("Fulano · Teams Sodexo");
+#   * o mesmo ícone da dock, nas cores do tema;
+#   * grupo e soneca próprios;
+#   * clique que vai para a janela daquela conta, traz de volta se estiver
+#     minimizada e abre o app se estiver fechado.
+# WhatsApp, Discord, ChatGPT, Claude e Google Messages ganham nome e ícone.
+#
+# Os arquivos são refeitos a partir da versão do Omapager instalada (git). Se
+# um ajuste não encaixar numa versão nova, fica o Omapager original.
+#
+# Uso: b1n-omapager                  aplica (reinicia a barra só se algo mudou)
+#      b1n-omapager --atualizar      atualiza o Omapager e aplica de novo
+#      b1n-omapager --remover        volta ao Omapager original
+#      b1n-omapager --sem-reiniciar  aplica e deixa o reinício com quem chamou
+set -uo pipefail
+
+ID=njpatel.omapager
+DIR="$HOME/.config/omarchy/plugins/$ID"
+ARQUIVOS=(Markup.js Store.js Service.qml Toast.qml)
+CARREGADO="${XDG_STATE_HOME:-$HOME/.local/state}/b1n_omarchy/omapager-carregado"
+
+avisar() { echo "b1n-omapager: $*" >&2; }
+resumo() { (cd "$DIR" && cat -- "${ARQUIVOS[@]}" B1n.js 2>/dev/null; true) | sha256sum | cut -d' ' -f1; }
+
+# alterações que não são deste ajuste: não mexer
+alterado_por_outro() {
+    local f
+    for f in "${ARQUIVOS[@]}"; do
+        git -C "$DIR" diff --quiet HEAD -- "$f" 2>/dev/null && continue
+        grep -q 'b1n:' "$DIR/$f" 2>/dev/null || return 0
+    done
+    return 1
+}
+
+original() {
+    git -C "$DIR" checkout -q HEAD -- "${ARQUIVOS[@]}" && rm -f -- "$DIR/B1n.js"
+}
+
+anotar() { mkdir -p "${CARREGADO%/*}"; resumo >"$CARREGADO"; }
+
+reiniciar() { # o QML já carregado fica em memória: só um shell novo lê o atual
+    [[ -f $CARREGADO && $(<"$CARREGADO") == "$(resumo)" ]] && return 0
+    echo "b1n-omapager: reiniciando a barra para carregar os ajustes (as janelas ficam abertas)"
+    if omarchy-restart-shell >/dev/null 2>&1; then anotar
+    else avisar "a barra não reiniciou; rode omarchy-restart-shell"; fi
+}
+
+aplicar() {
+    python3 -I - "$DIR" "$HOME" <<'PY'
+import json, os, re, shlex, subprocess, sys
+pasta, casa = sys.argv[1], sys.argv[2]
+from urllib.parse import urlsplit
+
+FAMILIAS = [
+    ["teams.cloud.microsoft", "teams.microsoft.com", "teams.live.com"],
+    ["outlook.office.com", "outlook.office365.com", "outlook.cloud.microsoft", "outlook.live.com"],
+    ["web.whatsapp.com"],
+]
+GERAIS = [
+    ("WhatsApp", "whatsapp", ["web.whatsapp.com"]),
+    ("Discord", "omarchy-discord", ["discord.com"]),
+    ("ChatGPT", "chatgpt", ["chatgpt.com"]),
+    ("Claude", "claude-desktop", ["claude.ai"]),
+    ("Google Messages", "google-messages", ["messages.google.com"]),
+]
+
+
+def icone(nome):
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+", nome):
+        return ""
+    for raiz in (casa + "/.local/share/icons", "/usr/share/icons"):
+        for sub in ("scalable/apps/%s.svg", "512x512/apps/%s.png", "256x256/apps/%s.png", "128x128/apps/%s.png"):
+            caminho = f"{raiz}/hicolor/" + sub % nome
+            if os.path.isfile(caminho):
+                return caminho
+    return ""
+
+
+# apps de login separado: lidos dos atalhos criados pelo pos-instalacao.sh
+apps, dir_apps = [], casa + "/.local/share/applications"
+for arq in sorted(os.listdir(dir_apps)) if os.path.isdir(dir_apps) else []:
+    if not arq.endswith(".desktop"):
+        continue
+    campos = {}
+    with open(os.path.join(dir_apps, arq), encoding="utf-8", errors="replace") as f:
+        for linha in f:
+            if linha.startswith("[") and campos:
+                break
+            k, _, v = linha.strip().partition("=")
+            campos.setdefault(k, v)
+    try:
+        partes = shlex.split(campos.get("Exec", ""))
+    except ValueError:
+        continue
+    opc = dict(p.split("=", 1) for p in partes if p.startswith("--") and "=" in p)
+    dados = opc.get("--user-data-dir", "")
+    url = next((p for p in partes if p.startswith("https://") and partes[partes.index(p) - 1] == "--"), "")
+    if "/b1n_omarchy/" not in dados or not url or not campos.get("Name"):
+        continue
+    host = urlsplit(url).hostname or ""
+    apps.append({"nome": campos["Name"], "conta": os.path.basename(dados.rstrip("/")).lower(),
+                 "perfil": opc.get("--profile-directory", "Default"),
+                 "hosts": next((f for f in FAMILIAS if host in f), [host]),
+                 "desktop": arq, "icone": icone(campos.get("Icon", ""))})
+for nome, ic, hosts in GERAIS:
+    apps.append({"nome": nome, "conta": "", "perfil": "", "hosts": hosts, "desktop": "", "icone": icone(ic)})
+
+b1n = "// b1n: gerado pelo b1n-omapager; não edite\n.pragma library\nvar APPS = " + \
+    json.dumps(apps, ensure_ascii=False, indent=2) + r'''
+
+// a pasta temporária do perfil aparece no ícone que o Chrome envia:
+// file:///run/user/1000/b1n-m365-sodexo/com.google.Chrome.scoped_dir.x/logo.png
+function contaDe(appIcon) {
+  var m = String(appIcon || "").match(/\/b1n-([a-z0-9][a-z0-9_-]*)\/[^\/]+\/[^\/]+\.png$/)
+  return m ? m[1] : ""
+}
+
+function identificar(appIcon, host) {
+  var conta = contaDe(appIcon)
+  for (var i = 0; i < APPS.length; i++)
+    if (APPS[i].conta === conta && APPS[i].hosts.indexOf(String(host || "")) >= 0) return APPS[i]
+  return null
+}
+
+function porNome(nome) {
+  for (var i = 0; i < APPS.length; i++) if (APPS[i].nome === nome) return APPS[i]
+  return null
+}
+
+function chave(app) { return "b1n:" + app.nome.toLowerCase().replace(/[^a-z0-9]+/g, "-") }
+
+// só para o que veio de um navegador: o WhatsApp do celular (KDE Connect) não é este
+function daLinha(row) {
+  if (!row || !/chrom|brave|edge|vivaldi|helium/i.test(String(row.app || ""))) return null
+  return porNome(String(row.source || ""))
+}
+
+function titulo(row) {
+  var texto = String((row && row.summary) || ""), app = daLinha(row)
+  if (!app || texto === app.nome) return texto
+  return texto ? texto + " · " + app.nome : app.nome
+}
+
+// classe da janela: chrome-<host>__<caminho>-<perfil>
+function janelaDe(app, classe) {
+  var c = String(classe || "").toLowerCase()
+  var fim = "-" + app.perfil.toLowerCase()
+  if (c.slice(-fim.length) !== fim) return false
+  return app.hosts.some(function(h) { return c.indexOf("chrome-" + h + "_") === 0 })
+}
+
+function deConta(classe) {
+  return APPS.some(function(a) { return a.conta !== "" && janelaDe(a, classe) })
+}
+
+function site(nome) {
+  var app = porNome(String(nome || ""))
+  return app && !app.conta ? app.hosts[0] : nome
+}
+'''
+
+
+class NaoEncaixa(Exception):
+    pass
+
+
+def original(nome):
+    return subprocess.run(["git", "-C", pasta, "show", "HEAD:" + nome],
+                          check=True, capture_output=True).stdout.decode()
+
+
+def troca(texto, velho, novo, vezes=1):
+    if texto.count(velho) != vezes:
+        raise NaoEncaixa(velho.strip().splitlines()[0][:70])
+    return texto.replace(velho, novo)
+
+
+try:
+    m = original("Markup.js")
+    m = troca(m, '.import "Security.js" as Security\n',
+              '.import "Security.js" as Security\n.import "B1n.js" as B1n\n')
+    m = troca(m, "function regroup(row) {\n", "function regroup(row) {\n"
+              "  var b1n = B1n.daLinha(row)   // b1n: conta própria, grupo próprio\n"
+              "  if (b1n) return B1n.chave(b1n)\n")
+
+    s = original("Store.js")
+    s = troca(s, '.import "Security.js" as Security\n',
+              '.import "Security.js" as Security\n.import "B1n.js" as B1n\n')
+    s = troca(s, "  var id = Markup.identify(raw, n.hints)\n", "  var id = Markup.identify(raw, n.hints)\n"
+              "  // b1n: de qual conta veio, pela pasta temporária do perfil\n"
+              "  var b1n = id.groupKey.indexOf(\"web:\") === 0 ? B1n.identificar(n.appIcon, id.source) : null\n"
+              "  if (b1n) {\n    id.source = b1n.nome\n    id.groupKey = B1n.chave(b1n)\n"
+              "    if (b1n.icone) img = \"\"   // o ícone da dock no lugar do enviado pelo site\n  }\n")
+
+    q = original("Service.qml")
+    q = troca(q, 'import "Store.js" as Store\n', 'import "Store.js" as Store\nimport "B1n.js" as B1n\n')
+    q = troca(q, "  function wantIcon(row) {\n", "  function wantIcon(row) {\n"
+              "    var b1n = B1n.daLinha(row)   // b1n: o ícone da dock\n"
+              "    if (b1n && b1n.icone) {\n      Hyprland.refreshToplevels()   // para o clique achar a janela\n      row.stored_image = b1n.icone\n      return\n    }\n")
+    q = troca(q, "                              title: String((ipc && ipc.title) || \"\"),\n",
+              "                              title: String((ipc && ipc.title) || \"\"),\n"
+              "                              minimizada: !!list[i].workspace && list[i].workspace.name === \"special:minimized\",  // b1n\n")
+    q = troca(q, '''    var name = String(source || "").toLowerCase()
+    if (!name) return null
+''', '''    var b1n = B1n.porNome(String(source || ""))   // b1n: a janela daquela conta
+    if (b1n && b1n.conta)
+      return mostRecent(openWindows().filter(function(w) { return B1n.janelaDe(b1n, w.wmClass) }))
+    var name = String(B1n.site(source) || "").toLowerCase()
+    if (!name) return null
+''')
+    ini = q.index("  function windowForSource(source) {")
+    fim = q.index("  function focusWindow(win) {", ini)
+    q = q[:ini] + troca(q[ini:fim], "    var windows = openWindows()\n",
+                        "    var windows = openWindows().filter(function(w) { return !B1n.deConta(w.wmClass) })  // b1n\n") + q[fim:]
+    q = troca(q, "    Hyprland.dispatch('hl.dsp.focus({window = hl.get_window(\"address:' + win.address + '\")})')\n",
+              '''    // b1n: minimizada volta para a área de trabalho atual, como pela dock
+    var b1nTela = Hyprland.focusedMonitor
+    var b1nArea = b1nTela && b1nTela.activeWorkspace ? b1nTela.activeWorkspace.id : -1
+    if (win.minimizada && b1nArea >= 1)
+      Hyprland.dispatch('hl.dsp.window.move({ workspace = "' + b1nArea + '", window = "address:' + win.address + '" })')
+    Hyprland.dispatch('hl.dsp.focus({window = hl.get_window("address:' + win.address + '")})')
+''')
+    q = troca(q, '''        else if (Markup.hostname(row.source))
+          Security.openExternalUrl("https://" + Markup.hostname(row.source) + "/")
+''', '''        // b1n: conta com a janela fechada abre o app dela
+        else if (B1n.daLinha(row) && B1n.daLinha(row).desktop)
+          Quickshell.execDetached(["omarchy-launch-app", "--", "gtk-launch", B1n.daLinha(row).desktop])
+        else if (Markup.hostname(B1n.daLinha(row) ? B1n.site(row.source) : row.source))
+          Security.openExternalUrl("https://" + Markup.hostname(B1n.daLinha(row) ? B1n.site(row.source) : row.source) + "/")
+''')
+
+    t = original("Toast.qml")
+    t = troca(t, 'import "Markup.js" as Markup\n', 'import "Markup.js" as Markup\nimport "B1n.js" as B1n\n')
+    t = troca(t, '            text: String(card.row.summary || "")\n',
+              '            text: B1n.titulo(card.row)   // b1n: "Fulano · Teams Sodexo"\n')
+except (NaoEncaixa, ValueError) as erro:
+    sys.exit(f"esta versão do Omapager mudou e o ajuste não encaixa ({erro})")
+
+for nome, texto in (("B1n.js", b1n), ("Markup.js", m), ("Store.js", s), ("Service.qml", q), ("Toast.qml", t)):
+    destino = os.path.join(pasta, nome)
+    try:
+        with open(destino, encoding="utf-8") as f:
+            if f.read() == texto:
+                continue
+    except OSError:
+        pass
+    with open(destino, "w", encoding="utf-8") as f:
+        f.write(texto)
+print("apps web separados: " + (", ".join(a["nome"] for a in apps if a["conta"]) or "nenhum de login separado"))
+PY
+}
+
+[[ -d $DIR/.git ]] || { avisar "o Omapager não está instalado (rode o pos-instalacao.sh)"; exit 1; }
+if alterado_por_outro; then
+    avisar "há alterações suas em $DIR; não mexi nelas"
+    exit 1
+fi
+
+case ${1:-} in
+    --remover)
+        original && reiniciar
+        exit ;;
+    --atualizar)
+        original
+        omarchy-plugin-update "$ID" --yes || avisar "não atualizou (sem internet?); segue a versão atual" ;;
+    "" | --sem-reiniciar) ;;
+    *) avisar "opção desconhecida: $1"; exit 2 ;;
+esac
+
+ok=0
+if ! aplicar; then
+    ok=1
+elif command -v omarchy-plugin-validate >/dev/null && ! omarchy-plugin-validate "$DIR" >/dev/null 2>&1; then
+    avisar "o Omarchy não aceitou o plugin ajustado"
+    ok=1
+fi
+if (( ok )); then
+    original
+    avisar "fica o Omapager original, sem a separação por conta"
+fi
+if [[ ${1:-} == --sem-reiniciar ]]; then anotar; else reiniciar; fi
+exit $ok

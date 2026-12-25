@@ -522,6 +522,8 @@ regras_de() { # url → REGRAS=(...)
 # Comando que abre o app de login separado (vai no Exec= e nos atalhos)
 webapp_exec() { # url pasta-de-dados perfil
     regras_de "$1"
+    local marca=${2##*/}
+    REGRAS+=(--marca "${marca,,}")   # diz ao Omapager de qual conta é a notificação
     if [[ -x $HOME/.local/bin/b1n-webapp ]]; then
         printf '%s ' "$HOME/.local/bin/b1n-webapp" "${REGRAS[@]}" -- "$1" "--user-data-dir=$2" "--profile-directory=$3"
     else
@@ -1041,6 +1043,11 @@ if (( OMAPAGER )); then
     elif [[ -d $OMAP_DIR/.git ]]; then
         omap_ok=1
         antes=$(git -C "$OMAP_DIR" rev-parse HEAD 2>/dev/null || true)
+        # os ajustes do b1n-omapager impediriam a atualização: saem e voltam depois
+        omap_b1n=(Markup.js Store.js Service.qml Toast.qml)
+        if grep -qs 'b1n:' "$OMAP_DIR/B1n.js"; then
+            git -C "$OMAP_DIR" checkout -q HEAD -- "${omap_b1n[@]}" 2>/dev/null || true
+        fi
         if omarchy-plugin-update "$OMAP_ID" --yes >/dev/null 2>&1; then
             if [[ $(git -C "$OMAP_DIR" rev-parse HEAD 2>/dev/null) != "$antes" ]]; then
                 ok "atualizado para a versão $(jq -r .version "$OMAP_DIR/manifest.json" 2>/dev/null)"
@@ -1067,6 +1074,13 @@ if (( OMAPAGER )); then
             echo "  instalando ${faltam[*]} (pede a senha do sudo)…"
             omarchy-pkg-add "${faltam[@]}" && ok "${faltam[*]} instalado" ||
                 warn "não instalou ${faltam[*]}: sem ícones de sites nas notificações"
+        fi
+        # cada conta com nome, ícone, soneca e janela próprios nas notificações
+        if b1n_arquivo bin/b1n-omapager "$HOME/.local/bin/b1n-omapager" 0755 &&
+            "$HOME/.local/bin/b1n-omapager" --sem-reiniciar >/dev/null; then
+            ok "notificações dos apps web separadas por conta, com o ícone da dock"
+        else
+            warn "notificações dos apps web sem a separação por conta (o Omapager funciona normalmente)"
         fi
         if (( IN_SESSION )); then
             omarchy-shell shell rescanPlugins >/dev/null 2>&1 || true

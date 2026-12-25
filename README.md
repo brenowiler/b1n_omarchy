@@ -132,6 +132,17 @@ o script rodou fora dela, rode de novo depois de entrar.
 | Painel (ícone na barra) | Não perturbe, soneca geral, retidas, recentes, histórico e engrenagem de ajustes |
 | Compartilhar a tela | oferece silenciar por 30 min, 1 h ou 4 h; nada é silenciado sem você escolher |
 
+**Apps web por conta.** O `b1n-omapager` ajusta o Omapager para separar os apps de login próprio
+(Teams e Outlook de cada empresa, WhatsApp Trabalho): o cartão mostra "Fulano · Teams Sodexo", com o
+mesmo ícone da dock no lugar da foto, soneca só daquela conta, e o clique vai para a janela certa
+(traz de volta a minimizada, abre a fechada). Para atualizar o Omapager, use:
+
+```bash
+b1n-omapager --atualizar
+```
+
+`b1n-omapager --remover` volta ao Omapager original.
+
 Voltar às notificações do Omarchy:
 
 ```bash

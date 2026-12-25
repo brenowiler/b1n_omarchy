@@ -26,9 +26,12 @@ Uso: webapp_launcher.py [--manter HOSTS] [--origem URL --permitir PERMS]...
   --manter HOSTS     hosts que ficam no app (vírgula; vale para subdomínios)
   --origem URL       origem que recebe as permissões seguintes
   --permitir PERMS   permissões do CDP (vírgula), ex.: notifications,audioCapture
+  --marca CONTA      pasta temporária própria (b1n-CONTA): o Chrome a cita em cada
+                     notificação, e o b1n-omapager sabe de qual conta ela veio
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -46,15 +49,37 @@ POLITICAS = ["/etc/opt/chrome/policies/managed/b1n-webapps.json",
              "/etc/chromium/policies/managed/b1n-webapps.json"]
 
 
+def ambiente(marca):
+    """Ambiente do Chrome com a pasta temporária da conta (None = o normal)."""
+    base = os.environ.get("XDG_RUNTIME_DIR", "")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,30}", marca) or not os.path.isdir(base):
+        return None
+    pasta = os.path.join(base, "b1n-" + marca)
+    # O Chrome cria ali um soquete (até 45 letras a mais) e não abre se o
+    # caminho passar de 107: na dúvida, fica a pasta temporária de sempre.
+    if len(os.fsencode(pasta)) > 60:
+        return None
+    try:
+        os.makedirs(pasta, mode=0o700, exist_ok=True)
+        if not os.access(pasta, os.W_OK | os.X_OK):
+            return None
+    except OSError:
+        return None
+    return dict(os.environ, TMPDIR=pasta)
+
+
 def argumentos(argv):
-    manter, permissoes, origem = list(LOGIN), [], None
+    manter, permissoes, origem, marca = list(LOGIN), [], None, ""
     i = 0
     while i < len(argv):
         a = argv[i]
         if a == "--":
-            return manter, permissoes, argv[i + 1:]
+            return manter, permissoes, marca, argv[i + 1:]
         if a == "--manter":
             manter += [h.strip().lower() for h in argv[i + 1].split(",") if h.strip()]
+            i += 2
+        elif a == "--marca":
+            marca = argv[i + 1]
             i += 2
         elif a == "--origem":
             origem = argv[i + 1]
@@ -155,7 +180,7 @@ def vigiar(canal, manter, permissoes):
 
 
 def main():
-    manter, permissoes, comando = argumentos(sys.argv[1:])
+    manter, permissoes, marca, comando = argumentos(sys.argv[1:])
     if not comando:
         sys.exit("uso: webapp_launcher.py [opções] -- comando do Chrome")
     if any(os.path.exists(p) for p in POLITICAS):
@@ -173,7 +198,8 @@ def main():
 
     try:
         proc = subprocess.Popen(comando + ["--remote-debugging-pipe"],
-                                preexec_fn=no_filho, close_fds=False)
+                                preexec_fn=no_filho, close_fds=False,
+                                env=ambiente(marca))
     except OSError as erro:
         sys.exit(f"não abriu o navegador: {erro}")
     os.close(ler_chrome)
