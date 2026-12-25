@@ -12,7 +12,7 @@ continuam (`Super + 1…9`).
 |---|---|
 | **Temas** | instala o [Europa](https://github.com/donnes/omarchy-europa-theme) (grafite com destaque branco-gelo, painéis translúcidos), aplicado por padrão, e o [Hakr](https://github.com/bjarneo/omarchy-hakr-theme) (Gruvbox escuro, sete papéis de parede 6K com animação de abertura). Os dois ficam no seletor de temas |
 | **Claude Desktop** | app oficial da Anthropic (pacote `claude-desktop`, pelo instalador do Omarchy) |
-| **Apps** | qBittorrent, Firefox, DBeaver, Wireshark e Telegram (repositório oficial); VS Code e Teams (cliente `teams-for-linux`) do AUR; Chrome Remote Desktop como web app (acesso remoto); **WhatsApp Trabalho**, um segundo WhatsApp com conta separada; **Outlook e Teams** (Microsoft 365) da Teknisa e da Sodexo, cada empresa com o próprio login |
+| **Apps** | qBittorrent, Firefox, DBeaver, Wireshark e Telegram (repositório oficial); VS Code do AUR; Chrome Remote Desktop como web app (acesso remoto); **WhatsApp Trabalho**, um segundo WhatsApp com conta separada; **Outlook e Teams** (Microsoft 365) da Teknisa e da Sodexo, cada empresa com o próprio login |
 | **Monitor SEFAZ** | plugin da barra com a disponibilidade dos webservices de NF-e, NFC-e, CT-e, MDF-e, NFS-e e outros documentos por estado ([omarchy-monitor-sefaz](https://github.com/brenowiler/omarchy-monitor-sefaz)). Instalado por padrão; se já estiver, só é atualizado |
 | **Omarchy Spotify** | o [Spotify dentro do shell do Omarchy](https://github.com/stappmus/Omarchy-Spotify): cerca de 60 MB de memória (o app oficial usa uns 950 MB), cores do tema, mini player no centro da barra, ao lado da previsão do tempo, e `Super + Shift + M` abrindo o player. Precisa de **Spotify Premium**. Instalado por padrão |
 | **Omapager** | [notificações melhores](https://github.com/njpatel/omapager) no lugar das do Omarchy: agrupadas por app, botões de **copiar código** e telefone, soneca por app, histórico e, ao **compartilhar a tela**, oferece silenciar tudo por um tempo. Segue o tema. Instalado por padrão |
@@ -311,7 +311,7 @@ nas duas linhas (`33` sutil, `80` forte) e rode `hyprctl reload`.
 
 ## Observações
 
-- **Teams**: a Microsoft não tem app oficial para Linux; o `teams-for-linux` é o cliente da comunidade.
+- **Teams**: a Microsoft não tem app oficial para Linux; o script usa o web app (Teams de cada empresa).
 - **Wireshark**: o script põe seu usuário no grupo `wireshark` (captura sem sudo após sair e entrar de novo).
 - **Claude Desktop**: se já estiver instalado (por exemplo pelo menu do Omarchy), o script só avisa.
 - Os apps do AUR são compilados na hora: a instalação pode levar alguns minutos.

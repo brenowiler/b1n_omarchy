@@ -74,7 +74,7 @@
 # (para apps e campos que não aceitam colar).
 #
 # Apps: qBittorrent, Firefox, DBeaver, Wireshark e Telegram (repositório oficial);
-#       VS Code e Teams (teams-for-linux, cliente não oficial) do AUR;
+#       VS Code do AUR;
 #       Chrome Remote Desktop como web app (acesso remoto com copiar/colar);
 #       WhatsApp Trabalho: um segundo WhatsApp, com conta separada do
 #       WhatsApp do Omarchy (Super+Shift+Alt+G pessoal, Super+Shift+Alt+W trabalho);
@@ -457,7 +457,7 @@ fi
 # repositório oficial: pacote → nome que aparece
 REPO_APPS=(qbittorrent firefox dbeaver wireshark-qt telegram-desktop)
 # AUR: "pacote|nome"
-AUR_APPS=("visual-studio-code-bin|Visual Studio Code" "teams-for-linux-bin|Teams (teams-for-linux)")
+AUR_APPS=("visual-studio-code-bin|Visual Studio Code")
 # removido se ainda estiver instalado por uma versão anterior do script
 HOP_ID="com.hoptodesk.HopToDesk"
 
@@ -658,7 +658,7 @@ SELO
 }
 
 step "Apps"
-echo "  qBittorrent, Firefox, DBeaver, Wireshark, Telegram, VS Code, Teams, Chrome Remote Desktop, WhatsApp Trabalho"
+echo "  qBittorrent, Firefox, DBeaver, Wireshark, Telegram, VS Code, Chrome Remote Desktop, WhatsApp Trabalho"
 echo "  e Outlook + Teams de: ${CONTAS_365[*]}"
 if [[ -z $APPS ]]; then
     case $(ask "  Instalar os que faltarem? [S/n] " s) in
