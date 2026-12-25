@@ -27,6 +27,27 @@ set -uo pipefail
 ID="${USER:-$(id -un)}.dock"
 DIR="$HOME/.config/omarchy/plugins/$ID"
 MARCA="$DIR/.b1n-dock-gnome"
+# Resumo do código que o shell carregou por último (fora da pasta do plugin:
+# gravar nela faria o Omarchy recarregar os plugins à toa).
+CARREGADA="${XDG_STATE_HOME:-$HOME/.local/state}/b1n_omarchy/dock-carregada"
+
+resumo() { cat -- "$1"/*.qml "$1"/*.js 2>/dev/null | sha256sum | cut -d' ' -f1; }
+
+# O Qt guarda em memória o QML já carregado: o Omarchy recarrega o plugin
+# quando um arquivo muda, mas com o código antigo. Só um shell novo lê o atual.
+# (O omarchy-restart-shell não fecha as janelas e se recusa com a tela bloqueada.)
+carregar() {
+    local atual; atual=$(resumo "$DIR")
+    [[ -f $CARREGADA && $(<"$CARREGADA") == "$atual" ]] && return 0
+    echo "b1n-dock-gnome: reiniciando a barra e a dock para carregar os ajustes (as janelas ficam abertas)"
+    if command -v omarchy-restart-shell >/dev/null && omarchy-restart-shell >/dev/null 2>&1; then
+        mkdir -p "${CARREGADA%/*}"
+        echo "$atual" >"$CARREGADA"
+        return 0
+    fi
+    avisar "a dock foi ajustada, mas o shell não reiniciou; saia da sessão e entre de novo, ou rode omarchy-restart-shell"
+    return 0
+}
 
 avisar() {
     echo "b1n-dock-gnome: $*" >&2
@@ -48,6 +69,9 @@ if [[ ${1:-} == --estado ]]; then
     if [[ -f $MARCA ]] && command -v omarchy-plugin-list >/dev/null &&
         omarchy-plugin-list --json 2>/dev/null | jq -e --arg id "$ID" 'any(.[]; .id == $id and .enabled == true)' >/dev/null; then
         echo "dock b1n ativa ($DIR, aplicada em $(cat "$MARCA"))"
+        if [[ ! -f $CARREGADA || $(<"$CARREGADA") != "$(resumo "$DIR")" ]]; then
+            echo "mas o shell pode estar com o código antigo em memória: rode b1n-dock-gnome (ou omarchy-restart-shell)"
+        fi
     elif [[ -f $MARCA ]]; then
         echo "dock b1n instalada em $DIR, mas o Omarchy não a listou como ativa (rode b1n-dock-gnome de novo)"
     else
@@ -62,6 +86,7 @@ if [[ ${1:-} == --remover ]]; then
         exit 1
     fi
     remover
+    rm -f -- "$CARREGADA"
     echo "dock oficial do Omarchy de volta"
     exit 0
 fi
@@ -490,13 +515,14 @@ if [[ ! -d $DIR ]]; then
     [[ -d $DIR ]] || { echo "b1n-dock-gnome: clone não apareceu em $DIR" >&2; exit 1; }
 fi
 
-# Troca os arquivos da cópia (o manifest gerado pelo clone fica); salvar
-# os arquivos já recarrega o plugin.
+# Troca os arquivos da cópia (o manifest gerado pelo clone fica), só os que mudaram.
 for f in "$TMP"/*; do
     nome=${f##*/}
     [[ $nome == manifest.json ]] && continue
-    cp -a "$f" "$DIR/"
+    diff -rq "$f" "$DIR/$nome" >/dev/null 2>&1 || cp -a "$f" "$DIR/"
 done
-jq '.name = "Dock b1n (GNOME)"' "$DIR/manifest.json" >"$TMP/m.json" && cp "$TMP/m.json" "$DIR/manifest.json"
+jq '.name = "Dock b1n (GNOME)"' "$DIR/manifest.json" >"$TMP/m.json" &&
+    { cmp -s "$TMP/m.json" "$DIR/manifest.json" || cp "$TMP/m.json" "$DIR/manifest.json"; }
 date -Is >"$MARCA"
 echo "dock b1n aplicada em $DIR"
+carregar

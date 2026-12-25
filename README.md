@@ -166,6 +166,10 @@ refaz a cópia a partir da dock nova depois de cada `omarchy-update`, então as 
 oficial continuam chegando. Se uma versão nova mudar a dock a ponto de o ajuste não encaixar, a
 cópia é removida sozinha e a dock oficial volta (com um aviso).
 
+Quando a dock muda, o script reinicia a barra e a dock (`omarchy-restart-shell`; as janelas ficam
+abertas): sem isso o Omarchy continua com o código antigo em memória, e o clique não minimiza nem a
+grade de apps mostra os apps.
+
 Trazer uma janela pela dock não leva a seta do mouse até ela: a seta fica onde você clicou.
 
 Para saber qual dock está em uso: `b1n-dock-gnome --estado`. Para voltar à dock oficial:
