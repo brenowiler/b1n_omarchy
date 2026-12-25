@@ -75,6 +75,8 @@
 #
 # Apps: qBittorrent, Firefox, DBeaver, Wireshark e Telegram (repositório oficial);
 #       OpenCode Desktop (repositório do Omarchy); VS Code do AUR;
+#       Whilo Trace, monitor do caminho da rede (pacote feito do .deb oficial,
+#       com versão e SHA-256 fixos em pacotes/whilo-trace/PKGBUILD);
 #       Chrome Remote Desktop como web app (acesso remoto com copiar/colar);
 #       WhatsApp Trabalho: um segundo WhatsApp, com conta separada do
 #       WhatsApp do Omarchy (Super+Shift+Alt+G pessoal, Super+Shift+Alt+W trabalho);
@@ -710,8 +712,53 @@ POLITICA
     (( feito ))
 }
 
+# Whilo Trace (github.com/Whilo-Labs/whilo-trace): não existe no Arch nem no
+# AUR. O makepkg baixa o .deb oficial, confere o SHA-256 e instala como pacote,
+# então "sudo pacman -Rns whilo-trace-bin" tira tudo. O download fica em
+# ~/.cache/b1n_omarchy/whilo-trace (pode ser apagado).
+whilo_trace() {
+    local pasta="$HOME/.cache/b1n_omarchy/whilo-trace" versao faixa
+    if ! b1n_arquivo pacotes/whilo-trace/PKGBUILD "$pasta/PKGBUILD" 0644; then
+        installed whilo-trace-bin   # sem internet: serve o que já está instalado
+        return
+    fi
+    versao=$(sed -n 's/^pkgver=//p' "$pasta/PKGBUILD")-$(sed -n 's/^pkgrel=//p' "$pasta/PKGBUILD")
+    if [[ $(pacman -Q whilo-trace-bin 2>/dev/null) != "whilo-trace-bin $versao" ]]; then
+        have makepkg || return 1
+        echo "  Whilo Trace $versao (76 MB, pede a senha do sudo)…"
+        # -c limpa a área de montagem; -f refaz se uma tentativa parou no meio
+        (cd "$pasta" && PKGDEST=$pasta SRCDEST=$pasta BUILDDIR=$pasta/montagem \
+            makepkg -sicf --needed --noconfirm) || true
+        [[ $(pacman -Q whilo-trace-bin 2>/dev/null) == "whilo-trace-bin $versao" ]] || return 1
+    fi
+    whilo_trace_ingles || true
+    # As sondas usam ICMP sem root. O Arch já libera; se algo restringiu, abre.
+    faixa=$(sysctl -n net.ipv4.ping_group_range 2>/dev/null || true)
+    if [[ -n $faixa ]] && ! awk -v g="$(id -g)" '{exit !($1 <= g && g <= $2)}' <<<"$faixa"; then
+        echo 'net.ipv4.ping_group_range = 0 2147483647' |
+            sudo tee /etc/sysctl.d/90-b1n-ping.conf >/dev/null &&
+            sudo sysctl -q -p /etc/sysctl.d/90-b1n-ping.conf ||
+            warn "Whilo Trace instalado, mas sem permissão de ping (net.ipv4.ping_group_range)"
+    fi
+    return 0
+}
+
+# O app abre em russo e só tem inglês como alternativa: na primeira instalação
+# deixa o inglês gravado. Depois disso vale o que você escolher nele.
+whilo_trace_ingles() {
+    local banco="${XDG_DATA_HOME:-$HOME/.local/share}/whilo-trace/${1:-history.db}"
+    [[ ! -e $banco ]] || return 0
+    mkdir -p "${banco%/*}"
+    python3 -I - "$banco" <<'BANCO'
+import sqlite3, sys
+with sqlite3.connect(sys.argv[1]) as db:
+    db.execute("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+    db.execute("INSERT INTO settings (key, value) VALUES ('lang', '\"en\"')")
+BANCO
+}
+
 step "Apps"
-echo "  qBittorrent, Firefox, DBeaver, Wireshark, Telegram, OpenCode Desktop, VS Code, Chrome Remote Desktop, WhatsApp Trabalho"
+echo "  qBittorrent, Firefox, DBeaver, Wireshark, Telegram, OpenCode Desktop, VS Code, Whilo Trace, Chrome Remote Desktop, WhatsApp Trabalho"
 echo "  e Outlook + Teams de: ${CONTAS_365[*]}"
 if [[ -z $APPS ]]; then
     case $(ask "  Instalar os que faltarem? [S/n] " s) in
@@ -773,6 +820,8 @@ if (( APPS )); then
         fi
         installed "$pkg" || failed+=("$name")
     done
+
+    whilo_trace || failed+=("Whilo Trace")
 
     # HopToDesk saiu do projeto (o Chrome Remote Desktop o substitui): remove
     # o que versões anteriores deste script instalaram

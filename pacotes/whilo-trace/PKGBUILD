@@ -1,0 +1,23 @@
+# b1n_omarchy: Whilo Trace a partir do .deb oficial (não há pacote no Arch).
+# A versão e o SHA-256 são fixos: para atualizar, troque pkgver e a soma
+# (SHA256SUMS.txt da versão em github.com/Whilo-Labs/whilo-trace/releases).
+pkgname=whilo-trace-bin
+pkgver=0.4.1
+pkgrel=1
+pkgdesc="Monitor do caminho da rede: perda e latência em cada salto"
+arch=(x86_64)
+url="https://github.com/Whilo-Labs/whilo-trace"
+license=(MIT Apache-2.0)
+# o ícone da bandeja é carregado em tempo de execução (libayatana-appindicator)
+depends=(webkit2gtk-4.1 gtk3 libsoup3 dbus libayatana-appindicator hicolor-icon-theme)
+provides=(whilo-trace)
+conflicts=(whilo-trace)
+options=(!strip !debug)
+source=("$url/releases/download/v$pkgver/whilo-trace_${pkgver}_amd64.deb")
+noextract=("whilo-trace_${pkgver}_amd64.deb")
+sha256sums=(aade259bcd9e1c5ba9ecf489703e0bf7cd05f64656f729bba7572ff53c175082)
+
+package() {
+    bsdtar -xOf "$srcdir/whilo-trace_${pkgver}_amd64.deb" 'data.tar*' | bsdtar -xf - -C "$pkgdir"
+    chmod -R u=rwX,go=rX "$pkgdir"
+}
