@@ -503,12 +503,13 @@ regras_de() { # url → REGRAS=(...)
     case $1 in
         *web.whatsapp.com*)
             REGRAS=(--manter web.whatsapp.com --origem https://web.whatsapp.com --permitir "$P_VOZ") ;;
-        *outlook.*)
-            REGRAS=(--manter outlook.office.com,outlook.office365.com,outlook.cloud.microsoft,outlook.live.com
+        *outlook.* | *teams.*)
+            # Outlook e Teams de uma empresa dividem o perfil e rodam no mesmo
+            # Chrome, vigiado pelo que abriu primeiro: as regras são iguais nos
+            # dois. Documentos do Microsoft 365 também ficam no perfil dela.
+            REGRAS=(--manter outlook.office.com,outlook.live.com,teams.microsoft.com,teams.live.com,cloud.microsoft,office.com,office365.com,microsoft365.com,sharepoint.com
                     --origem https://outlook.office.com --permitir "$P_BASE"
-                    --origem https://outlook.cloud.microsoft --permitir "$P_BASE") ;;
-        *teams.*)
-            REGRAS=(--manter teams.cloud.microsoft,teams.microsoft.com,teams.live.com
+                    --origem https://outlook.cloud.microsoft --permitir "$P_BASE"
                     --origem https://teams.cloud.microsoft --permitir "$P_VOZ"
                     --origem https://teams.microsoft.com --permitir "$P_VOZ") ;;
         *)
@@ -599,6 +600,48 @@ webapp_conta() { # nome url icone(caminho, URL ou nome) pasta-de-dados perfil se
     return 1
 }
 
+# Ícone do WhatsApp Trabalho igual ao do WhatsApp do Omarchy, com uma maleta
+# no canto. O Omarchy desenha os ícones nas cores do tema a partir de modelos
+# (omarchy-theme-set-icons) e aceita modelos seus em ~/.config/omarchy/icons:
+# cada conjunto ganha o seu, então os dois WhatsApp mudam de cor juntos. No
+# conjunto "original" vale o PNG do WhatsApp com a mesma maleta.
+icone_whatsapp_trabalho() {
+    local nome=whatsapp-trabalho desktop="$HOME/.local/share/applications/WhatsApp Trabalho.desktop"
+    local base="${OMARCHY_PATH:-/usr/share/omarchy}" modelo conjunto destino f png feito=1
+    [[ -f $desktop ]] || return 1
+    for modelo in "$base"/icons/*/whatsapp.svg.tpl; do
+        [[ -f $modelo ]] || continue
+        conjunto=$(basename "$(dirname "$modelo")")
+        destino="$HOME/.config/omarchy/icons/$conjunto"
+        mkdir -p "$destino"
+        python3 -I - "$modelo" "$destino/$nome.svg.tpl" <<'MALETA' && feito=0
+import sys
+svg = open(sys.argv[1], encoding="utf-8").read()
+fim = svg.rindex("</svg>")
+selo = """  <!-- b1n_omarchy: maleta do WhatsApp Trabalho -->
+  <g shape-rendering="crispEdges">
+    <rect x="300" y="300" width="192" height="192" fill="{{ icon_shadow }}" stroke="{{ icon_paper }}" stroke-width="12"/>
+    <path fill="{{ icon_paper }}" d="M330 366h132v32h-132zM330 408h54v14h24v-14h54v46h-132zM366 338h60v28h-14v-14h-32v14h-14z"/>
+  </g>
+"""
+open(sys.argv[2], "w", encoding="utf-8").write(svg[:fim] + selo + svg[fim:])
+MALETA
+    done
+    png="$HOME/.local/share/icons/hicolor/256x256/apps/$nome.png"
+    for f in /usr/share/icons/hicolor/{512x512,256x256,128x128,48x48}/apps/{whatsapp,WhatsApp}.png \
+             "$base/applications/icons/WhatsApp.png"; do
+        [[ -f $f ]] || continue
+        mkdir -p "${png%/*}"
+        icone_com_selo "$f" "$png" maleta && feito=0
+        break
+    done
+    (( feito == 0 )) || return 1
+    sed -i "s|^Icon=.*|Icon=$nome|" "$desktop"
+    have omarchy-theme-set-icons && omarchy-theme-set-icons >/dev/null 2>&1
+    gtk-update-icon-cache "$HOME/.local/share/icons/hicolor" >/dev/null 2>&1
+    return 0
+}
+
 step "Apps"
 echo "  qBittorrent, Firefox, DBeaver, Wireshark, Telegram, VS Code, Teams, Chrome Remote Desktop, WhatsApp Trabalho"
 echo "  e Outlook + Teams de: ${CONTAS_365[*]}"
@@ -677,9 +720,12 @@ if (( APPS )); then
 
     # WhatsApp Trabalho: segundo WhatsApp, com conta separada do WhatsApp do
     # Omarchy. Selo de maleta no ícone.
-    webapp_conta "WhatsApp Trabalho" "https://web.whatsapp.com/" WhatsApp \
+    webapp_conta "WhatsApp Trabalho" "https://web.whatsapp.com/" whatsapp \
         "$HOME/.local/share/b1n_omarchy/whatsapp-trabalho" Trabalho maleta ||
         failed+=("WhatsApp Trabalho (web app)")
+    if icone_whatsapp_trabalho; then
+        ok "WhatsApp Trabalho com o ícone do WhatsApp, nas cores do tema"
+    fi
 
     # Outlook e Teams de cada empresa (Microsoft 365), com a inicial dela no ícone
     for conta in "${CONTAS_365[@]}"; do

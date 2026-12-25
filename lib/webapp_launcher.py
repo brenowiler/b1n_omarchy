@@ -12,6 +12,13 @@ nenhum outro programa alcança). Por esse canal:
     conforme o app, microfone, câmera e área de transferência), sem o
     Chrome perguntar.
 
+  * links protegidos do Outlook (safelinks) são desembrulhados antes de
+    decidir: o do Teams fica no perfil da empresa, os de fora saem.
+
+Apps que dividem o mesmo perfil (Outlook e Teams de uma empresa) rodam num só
+Chrome, vigiado por quem abriu primeiro: os dois precisam das mesmas regras,
+senão a janela do segundo é tratada como link de fora.
+
 Se o canal falhar, o app abre e funciona como antes, só sem esses ajustes.
 
 Uso: webapp_launcher.py [--manter HOSTS] [--origem URL --permitir PERMS]...
@@ -25,7 +32,7 @@ import os
 import subprocess
 import sys
 import threading
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 # logins que abrem em janela própria e precisam ficar no app
 LOGIN = ["login.microsoftonline.com", "login.live.com", "login.microsoft.com",
@@ -60,6 +67,16 @@ def fica_no_app(url, manter):
         return True   # about:, blob:, data:, chrome: ficam onde estão
     host = (parte.hostname or "").lower()
     return any(host == h or host.endswith("." + h) for h in manter)
+
+
+def desembrulhar(url):
+    """Link protegido do Outlook (safelinks) → o endereço de verdade."""
+    parte = urlsplit(url)
+    if (parte.hostname or "").lower().endswith("safelinks.protection.outlook.com"):
+        dentro = parse_qs(parte.query).get("url")
+        if dentro and urlsplit(dentro[0]).scheme in ("http", "https"):
+            return dentro[0]
+    return url
 
 
 class Canal:
@@ -124,9 +141,10 @@ def vigiar(canal, manter, permissoes):
         if not url or url.startswith("about:"):
             continue          # window.open ainda sem endereço: espera a mudança
         decididas.add(alvo)
-        if not fica_no_app(url, manter):
+        real = desembrulhar(url)
+        if not fica_no_app(real, manter):
             canal.enviar("Target.closeTarget", targetId=alvo)
-            abrir_fora(url)
+            abrir_fora(real)
 
 
 def main():

@@ -185,7 +185,8 @@ O Omarchy já traz o WhatsApp (web app). O script acrescenta o **WhatsApp Trabal
 WhatsApp Web, mas com um diretório de dados próprio do navegador
 (`~/.local/share/b1n_omarchy/whatsapp-trabalho`), que é o jeito indicado no manual do Omarchy
 para separar logins. Cada um fica conectado numa conta, com as próprias notificações, e os dois
-abrem ao mesmo tempo. O ícone do de trabalho tem uma maleta no canto.
+abrem ao mesmo tempo. O ícone do de trabalho é o mesmo do
+WhatsApp do Omarchy, nas cores do tema, com uma maleta no canto.
 
 | Atalho | |
 |---|---|
@@ -210,6 +211,9 @@ Cada empresa tem um diretório de dados próprio do navegador
 (`~/.local/share/b1n_omarchy/m365-teknisa`, `…/m365-sodexo`). O Outlook e o Teams da mesma
 empresa dividem o login, mas as duas empresas nunca se misturam, nem com o seu Chrome pessoal.
 Abra pelo menu de apps (`Super + Espaço`) e entre com o e-mail de cada empresa na primeira vez.
+
+Links do Teams, do Outlook e de documentos (SharePoint, OneDrive, Office) abertos num deles ficam
+no perfil da mesma empresa; os outros links abrem no seu navegador padrão.
 
 Para outra empresa, acrescente o nome em `CONTAS_365` e rode o script de novo. Para remover um
 app: menu do Omarchy, *Remove > Web App*.
