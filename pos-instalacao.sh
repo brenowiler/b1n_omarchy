@@ -74,7 +74,7 @@
 # (para apps e campos que não aceitam colar).
 #
 # Apps: qBittorrent, Firefox, DBeaver, Wireshark e Telegram (repositório oficial);
-#       VS Code do AUR;
+#       OpenCode Desktop (repositório do Omarchy); VS Code do AUR;
 #       Chrome Remote Desktop como web app (acesso remoto com copiar/colar);
 #       WhatsApp Trabalho: um segundo WhatsApp, com conta separada do
 #       WhatsApp do Omarchy (Super+Shift+Alt+G pessoal, Super+Shift+Alt+W trabalho);
@@ -457,6 +457,8 @@ fi
 # repositório oficial: pacote → nome que aparece
 REPO_APPS=(qbittorrent firefox dbeaver wireshark-qt telegram-desktop)
 # AUR: "pacote|nome"
+# do repositório do Omarchy: à parte, para que a falta de um não impeça os outros
+OMARCHY_APPS=("opencode-desktop|OpenCode Desktop")
 AUR_APPS=("visual-studio-code-bin|Visual Studio Code")
 # removido se ainda estiver instalado por uma versão anterior do script
 HOP_ID="com.hoptodesk.HopToDesk"
@@ -707,7 +709,7 @@ POLITICA
 }
 
 step "Apps"
-echo "  qBittorrent, Firefox, DBeaver, Wireshark, Telegram, VS Code, Chrome Remote Desktop, WhatsApp Trabalho"
+echo "  qBittorrent, Firefox, DBeaver, Wireshark, Telegram, OpenCode Desktop, VS Code, Chrome Remote Desktop, WhatsApp Trabalho"
 echo "  e Outlook + Teams de: ${CONTAS_365[*]}"
 if [[ -z $APPS ]]; then
     case $(ask "  Instalar os que faltarem? [S/n] " s) in
@@ -739,6 +741,18 @@ if (( APPS )); then
         fi
         for pkg in "${missing[@]}"; do installed "$pkg" || failed+=("$pkg"); done
     fi
+
+    for entry in "${OMARCHY_APPS[@]}"; do
+        pkg=${entry%%|*} name=${entry#*|}
+        installed "$pkg" && continue
+        echo "  repositório do Omarchy: $name…"
+        if have omarchy-pkg-add; then
+            omarchy-pkg-add "$pkg" || true
+        else
+            sudo pacman -S --needed --noconfirm "$pkg" || true
+        fi
+        installed "$pkg" || failed+=("$name")
+    done
 
     for entry in "${AUR_APPS[@]}"; do
         pkg=${entry%%|*} name=${entry#*|}
