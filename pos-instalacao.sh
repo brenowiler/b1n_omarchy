@@ -600,46 +600,61 @@ webapp_conta() { # nome url icone(caminho, URL ou nome) pasta-de-dados perfil se
     return 1
 }
 
-# Ícone do WhatsApp Trabalho igual ao do WhatsApp do Omarchy, com uma maleta
-# no canto. O Omarchy desenha os ícones nas cores do tema a partir de modelos
-# (omarchy-theme-set-icons) e aceita modelos seus em ~/.config/omarchy/icons:
-# cada conjunto ganha o seu, então os dois WhatsApp mudam de cor juntos. No
-# conjunto "original" vale o PNG do WhatsApp com a mesma maleta.
-icone_whatsapp_trabalho() {
-    local nome=whatsapp-trabalho desktop="$HOME/.local/share/applications/WhatsApp Trabalho.desktop"
-    local base="${OMARCHY_PATH:-/usr/share/omarchy}" modelo conjunto destino f png feito=1
+# Ícone de um app web de login separado, igual ao do app no Omarchy e com um
+# selo no canto ("maleta" ou a inicial da empresa). O Omarchy desenha os ícones
+# nas cores do tema a partir de modelos (omarchy-theme-set-icons) e aceita
+# modelos seus em ~/.config/omarchy/icons: cada conjunto ganha o seu, então
+# todos mudam de cor juntos. No conjunto "original" vale o PNG com o selo.
+icone_tema() { # nome-do-app modelo selo [PNG de reserva...]
+    local app=$1 origem=$2 selo=$3 nome desktop modelo conjunto destino f png feito=1
+    local base="${OMARCHY_PATH:-/usr/share/omarchy}"
+    shift 3
+    desktop="$HOME/.local/share/applications/$app.desktop"
     [[ -f $desktop ]] || return 1
-    for modelo in "$base"/icons/*/whatsapp.svg.tpl; do
+    nome=${app,,}; nome=${nome// /-}
+    for modelo in "$base"/icons/*/"$origem.svg.tpl"; do
         [[ -f $modelo ]] || continue
         conjunto=$(basename "$(dirname "$modelo")")
         destino="$HOME/.config/omarchy/icons/$conjunto"
         mkdir -p "$destino"
-        python3 -I - "$modelo" "$destino/$nome.svg.tpl" <<'MALETA' && feito=0
-import sys
-svg = open(sys.argv[1], encoding="utf-8").read()
+        python3 -I - "$modelo" "$destino/$nome.svg.tpl" "$selo" <<'SELO' && feito=0
+import sys, unicodedata
+# letras 5x7: uma linha por número, bit mais alto à esquerda
+LETRAS = dict(zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", (
+    "0E11111F111111 1E11111E11111E 0E11101010110E 1E11111111111E 1F10101E10101F 1F10101E101010 "
+    "0E11101713110F 1111111F111111 0E04040404040E 0702020202120C 11121418141211 1010101010101F "
+    "111B1515111111 11191915131311 0E11111111110E 1E11111E101010 0E11111115120D 1E11111E141211 "
+    "0F10100E01011E 1F040404040404 1111111111110E 11111111110A04 11111115151B11 11110A040A1111 "
+    "11110A04040404 1F01020408101F 0E11131519110E 040C040404040E 0E11010204081F 1F02040201110E "
+    "02060A121F0202 1F101E0101110E 0608101E11110E 1F010204080808 0E11110E11110E 0E11110F01020C").split()))
+svg, selo = open(sys.argv[1], encoding="utf-8").read(), sys.argv[3]
+if selo == "maleta":
+    d = "M330 366h132v32h-132zM330 408h54v14h24v-14h54v46h-132zM366 338h60v28h-14v-14h-32v14h-14z"
+else:
+    letra = unicodedata.normalize("NFD", selo.upper())[0]
+    linhas = bytes.fromhex(LETRAS[letra])
+    p = 20   # lado do quadradinho; a letra (5x7) fica centrada no selo
+    d = "".join(f"M{346 + c * p} {326 + l * p}h{p}v{p}h-{p}z"
+                for l, bits in enumerate(linhas) for c in range(5) if bits >> (4 - c) & 1)
 fim = svg.rindex("</svg>")
-selo = """  <!-- b1n_omarchy: maleta do WhatsApp Trabalho -->
+marca = f"""  <!-- b1n_omarchy: selo -->
   <g shape-rendering="crispEdges">
-    <rect x="300" y="300" width="192" height="192" fill="{{ icon_shadow }}" stroke="{{ icon_paper }}" stroke-width="12"/>
-    <path fill="{{ icon_paper }}" d="M330 366h132v32h-132zM330 408h54v14h24v-14h54v46h-132zM366 338h60v28h-14v-14h-32v14h-14z"/>
+    <rect x="300" y="300" width="192" height="192" fill="{{{{ icon_shadow }}}}" stroke="{{{{ icon_paper }}}}" stroke-width="12"/>
+    <path fill="{{{{ icon_paper }}}}" d="{d}"/>
   </g>
 """
-open(sys.argv[2], "w", encoding="utf-8").write(svg[:fim] + selo + svg[fim:])
-MALETA
+open(sys.argv[2], "w", encoding="utf-8").write(svg[:fim] + marca + svg[fim:])
+SELO
     done
     png="$HOME/.local/share/icons/hicolor/256x256/apps/$nome.png"
-    for f in /usr/share/icons/hicolor/{512x512,256x256,128x128,48x48}/apps/{whatsapp,WhatsApp}.png \
-             "$base/applications/icons/WhatsApp.png"; do
+    for f in "$@"; do
         [[ -f $f ]] || continue
         mkdir -p "${png%/*}"
-        icone_com_selo "$f" "$png" maleta && feito=0
+        icone_com_selo "$f" "$png" "$selo" && feito=0
         break
     done
     (( feito == 0 )) || return 1
     sed -i "s|^Icon=.*|Icon=$nome|" "$desktop"
-    have omarchy-theme-set-icons && omarchy-theme-set-icons >/dev/null 2>&1
-    gtk-update-icon-cache "$HOME/.local/share/icons/hicolor" >/dev/null 2>&1
-    return 0
 }
 
 step "Apps"
@@ -723,9 +738,6 @@ if (( APPS )); then
     webapp_conta "WhatsApp Trabalho" "https://web.whatsapp.com/" whatsapp \
         "$HOME/.local/share/b1n_omarchy/whatsapp-trabalho" Trabalho maleta ||
         failed+=("WhatsApp Trabalho (web app)")
-    if icone_whatsapp_trabalho; then
-        ok "WhatsApp Trabalho com o ícone do WhatsApp, nas cores do tema"
-    fi
 
     # Outlook e Teams de cada empresa (Microsoft 365), com a inicial dela no ícone
     for conta in "${CONTAS_365[@]}"; do
@@ -737,6 +749,21 @@ if (( APPS )); then
             "$ICONES_WEB/microsoft-teams.png" "$dados" "$conta" "${conta:0:1}" ||
             failed+=("Teams $conta (web app)")
     done
+
+    # Ícones iguais aos do Omarchy, nas cores do tema, com o selo de cada um
+    icones_ok=0
+    icone_tema "WhatsApp Trabalho" whatsapp maleta \
+        /usr/share/icons/hicolor/{512x512,256x256,128x128,48x48}/apps/{whatsapp,WhatsApp}.png \
+        "${OMARCHY_PATH:-/usr/share/omarchy}/applications/icons/WhatsApp.png" && icones_ok=1
+    for conta in "${CONTAS_365[@]}"; do
+        icone_tema "Outlook $conta" microsoft-outlook "${conta:0:1}" && icones_ok=1
+        icone_tema "Teams $conta" microsoft-teams "${conta:0:1}" && icones_ok=1
+    done
+    if (( icones_ok )); then
+        if have omarchy-theme-set-icons; then omarchy-theme-set-icons >/dev/null 2>&1 || true; fi
+        gtk-update-icon-cache "$HOME/.local/share/icons/hicolor" >/dev/null 2>&1 || true
+        ok "ícones do WhatsApp Trabalho, Outlook e Teams nas cores do tema"
+    fi
 
     # Corretor em português também no navegador principal, onde rodam os apps
     # web do Omarchy (WhatsApp, Discord…). Só com o navegador fechado.

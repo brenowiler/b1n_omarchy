@@ -200,7 +200,7 @@ pasta acima.
 ## Outlook e Teams de cada empresa (Microsoft 365)
 
 Para cada empresa da lista `CONTAS_365` no script (hoje **Teknisa** e **Sodexo**) são criados
-dois web apps, com a inicial da empresa no canto do ícone:
+dois web apps, com os ícones do Omarchy nas cores do tema e a inicial da empresa no canto:
 
 | App | Endereço |
 |---|---|
